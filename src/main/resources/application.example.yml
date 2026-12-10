@@ -1,0 +1,51 @@
+spring:
+    application:
+        name: hr-management
+    data:
+        web:
+            pageable:
+                one-indexed-parameters: true
+    datasource:
+        url: edit this
+        username: root
+        password: 123456
+        driver-class-name: edit this
+    jpa:
+        hibernate:
+            ddl-auto: update
+        show-sql: true
+    servlet:
+        multipart:
+            max-file-size: 5MB
+            max-request-size: 10MB
+
+server:
+    port: 8686
+
+jwt:
+    secret: edit this
+    #1000d
+    access-token-expiration: 86400000000
+    #7d
+    refresh-expiration: 604800000
+
+app:
+    upload:
+        base-dir: ./uploads
+        max-file-size: 5242880
+        allowed-extensions:
+            - jpg
+            - jpeg
+            - png
+            - gif
+            - webp
+        allowed-folders:
+            - avatars
+            - logos
+    seed-data: false
+
+springdoc:
+    swagger-ui:
+        # store token in Local Storage
+        persist-authorization: true
+        enabled: true

@@ -1,0 +1,24 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: hr-management-mysql
+    restart: unless-stopped
+    environment:
+      # Khớp với spring.datasource trong application.yml
+      MYSQL_ROOT_PASSWORD: 123456
+      MYSQL_DATABASE: hr_management
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      # Chỉ mở cho máy local, không mở ra mạng ngoài
+      - "127.0.0.1:3306:3306"
+    volumes:
+      # Data lưu trong thư mục dự án (đã ignore khỏi git)
+      - ./mysql-data:/var/lib/mysql
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p123456"]
+      interval: 10s
+      timeout: 5s
+      retries: 10

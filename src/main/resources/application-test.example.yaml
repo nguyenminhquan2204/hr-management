@@ -1,0 +1,38 @@
+spring:
+    application:
+        name: hr-management
+    data:
+        web:
+            pageable:
+                one-indexed-parameters: true
+    datasource:
+        url: edit this
+        username: root
+        password: 123456
+        driver-class-name: edit this
+    jpa:
+        hibernate:
+            ddl-auto: update
+        show-sql: true
+    servlet:
+        multipart:
+            max-file-size: 5MB
+            max-request-size: 10MB
+jwt:
+    secret: edit this
+    expiration: 86400000
+    refresh-expiration: 604800000
+
+app:
+    upload:
+        base-dir: ./uploads-test
+        max-file-size: 5242880
+        allowed-extensions:
+            - jpg
+            - jpeg
+            - png
+            - gif
+            - webp
+        allowed-folders:
+            - avatars
+            - logos
