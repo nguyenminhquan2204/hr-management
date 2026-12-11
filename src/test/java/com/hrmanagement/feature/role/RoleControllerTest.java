@@ -59,8 +59,7 @@ class RoleControllerTest {
 
     @AfterEach
     void cleanUp() {
-        roleRepository.deleteAll();
-        permissionRepository.deleteAll();
+        testDataFactory.deleteAllData();
         testDataFactory.cleanup();
     }
 

@@ -1,5 +1,6 @@
 package com.hrmanagement.feature.attendance;
 
+import static org.mockito.ArgumentMatchers.anyLong;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,6 +27,10 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.security.core.context.SecurityContextHolder;
+
+import com.hrmanagement.common.TestDataFactory;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -246,19 +251,25 @@ class AttendanceServiceImplTest {
     // ========== delete ==========
 
     @Test
-    @DisplayName("delete - success: deletes by id")
-    void delete_success_deletesRecord() {
-        when(attendanceRepository.existsById(5L)).thenReturn(true);
+    @DisplayName("delete - success: soft-deletes the record and does not remove the row")
+    void delete_success_softDeletesRecord() {
+        TestDataFactory.actAsUser(42L);
+        Attendance entity = new Attendance();
+        when(attendanceRepository.findById(5L)).thenReturn(java.util.Optional.of(entity));
 
         attendanceService.delete(5L);
 
-        verify(attendanceRepository).deleteById(5L);
+        SecurityContextHolder.clearContext();
+
+        assertThat(entity.isDeleted()).isTrue();
+        assertThat(entity.getDeletedBy()).isEqualTo(42L);
+        verify(attendanceRepository, never()).deleteById(anyLong());
     }
 
     @Test
     @DisplayName("delete - not found: throws ResourceNotFoundException")
     void delete_notFound_throwsResourceNotFoundException() {
-        when(attendanceRepository.existsById(5L)).thenReturn(false);
+        when(attendanceRepository.findById(5L)).thenReturn(java.util.Optional.empty());
 
         assertThatThrownBy(() -> attendanceService.delete(5L))
                 .isInstanceOf(ResourceNotFoundException.class);

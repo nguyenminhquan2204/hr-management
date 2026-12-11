@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.hrmanagement.exception.DuplicateResourceException;
 import com.hrmanagement.exception.ResourceNotFoundException;
+import com.hrmanagement.security.SecurityUtil;
 import com.hrmanagement.feature.permission.dto.CreatePermissionRequest;
 import com.hrmanagement.feature.permission.dto.PermissionResponse;
 import com.hrmanagement.feature.permission.dto.UpdatePermissionRequest;
@@ -78,9 +79,9 @@ public class PermissionServiceImpl implements PermissionService {
     @Override
     @Transactional
     public void delete(Long id) {
-        if (!permissionRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Permission", "id", id);
-        }
-        permissionRepository.deleteById(id);
+        Permission entity = permissionRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Permission", "id", id));
+        // Soft delete: row stays in DB, hidden by @SQLRestriction, deleted_by comes from the caller
+        entity.softDelete(SecurityUtil.getCurrentUserId().orElse(null));
     }
 }

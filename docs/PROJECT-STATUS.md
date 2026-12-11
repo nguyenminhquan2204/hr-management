@@ -1,6 +1,6 @@
 # Project Status
 
-> Last updated: 2026-12-11 | By: @dev | Session: #4
+> Last updated: 2026-12-11 | By: @dev | Session: #5
 >
 > AI: update this file at the end of every session when asked.
 > Follow this exact format. Keep it concise — under 80 lines.
@@ -41,6 +41,9 @@
 - ✅ **[2026-12-11]** Attendance CONTEXT.md
 - ✅ **[2026-12-11]** Attendance check-in / check-out endpoints (API key + email, ApiKeyAuthenticationFilter) + 15 unit tests, 10 integration tests (integration not run)
 - ✅ **[2026-12-11]** PermissionCatalog + PermissionSynchronizer: seeder now adds missing permissions to an existing DB (not run against MySQL yet)
+- ✅ **[2026-12-11]** Audit fields + soft delete: `BaseEntity` (createdAt/By, updatedAt/By, deletedAt/By) on users, companies, roles, permissions, attendances; `JpaAuditingConfig`, `SecurityUtil`; DELETE is now soft; 409 handler for `DataIntegrityViolationException`
+- ✅ **[2026-12-11]** `createdBy` / `updatedBy` / `deletedBy` store the user id (BIGINT, from JWT `userId`), NULL for system actions
+- ✅ **[2026-12-11]** Audit tests: 6 unit (`SecurityUtilTest`), 5 integration (`AuditSoftDeleteIntegrationTest`), all passing. Old service delete tests and integration cleanup (`TestDataFactory.deleteAllData()`) updated
 
 ## In Progress
 _Nothing._
@@ -50,6 +53,10 @@ _Nothing._
   Defer to Phase 7 when RBAC middleware is built.
 
 ## Warnings
+- ⚠️ **Soft delete:** unique keys still count deleted rows (re-using a deleted email/name returns 409).
+  `repository.deleteAll()` in tests is now a soft delete: use `TestDataFactory.deleteAllData()`.
+- ⚠️ 3 `AuthControllerTest` tests fail on `main` too (`getMe_noPermission_returns403`, `getMe_withoutToken_returns401`,
+  `logout_noPermission_returns403`): Phase 4 auth is not finished.
 - ⚠️ **Spring Boot 4 / Jackson 3**: `ObjectMapper` is now `tools.jackson.databind.ObjectMapper`
   (not `com.fasterxml.jackson.databind`). Update all test imports accordingly.
 - ⚠️ **Spring Boot 4 / MockMvc**: `@AutoConfigureMockMvc` moved to
@@ -57,6 +64,8 @@ _Nothing._
 - ⚠️ Integration tests require a live MySQL at `localhost:3306/hr_management` — CI must
   provision a MySQL container. H2 is banned per PROJECT-RULES.md.
 ## Next Tasks
+0. **[P2]** Show `createdBy` / `updatedBy` in response DTOs if the client needs them (not exposed yet)
+0. **[P2]** Decide how to free unique values of soft-deleted rows (see Warnings)
 0. **[P2]** Attendance: filters (see attendance/CONTEXT.md). Run attendance integration tests with MySQL up.
 1. **[P1]** Auth endpoints — POST /auth/login, POST /auth/register, GET /auth/me (Phase 4)
 

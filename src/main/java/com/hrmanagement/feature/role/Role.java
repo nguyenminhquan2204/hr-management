@@ -9,14 +9,16 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
+
+import com.hrmanagement.entity.BaseEntity;
+
 import com.hrmanagement.feature.permission.Permission;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,7 +26,9 @@ import java.util.List;
 @Table(name = "roles", uniqueConstraints = {
         @UniqueConstraint(columnNames = { "name" })
 })
-public class Role {
+@SQLDelete(sql = "UPDATE roles SET deleted_at = NOW(6) WHERE id = ?")
+@SQLRestriction("deleted_at IS NULL")
+public class Role extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -44,22 +48,7 @@ public class Role {
     )
     private List<Permission> permissions = new ArrayList<>();
 
-    private Instant createdAt;
-
-    private Instant updatedAt;
-
     public Role() {
-    }
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = Instant.now();
-        updatedAt = Instant.now();
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = Instant.now();
     }
 
     public Long getId() {
@@ -92,13 +81,5 @@ public class Role {
 
     public void setPermissions(List<Permission> permissions) {
         this.permissions = permissions;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public Instant getUpdatedAt() {
-        return updatedAt;
     }
 }

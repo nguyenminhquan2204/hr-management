@@ -9,8 +9,11 @@ import org.springframework.transaction.annotation.Transactional;
 import com.hrmanagement.dto.ResultPaginationDTO;
 import com.hrmanagement.exception.DuplicateResourceException;
 import com.hrmanagement.exception.ResourceNotFoundException;
+import com.hrmanagement.feature.attendance.AttendanceRepository;
+import com.hrmanagement.feature.auth.RefreshTokenRepository;
 import com.hrmanagement.feature.company.Company;
 import com.hrmanagement.feature.company.CompanyRepository;
+import com.hrmanagement.security.SecurityUtil;
 import com.hrmanagement.feature.role.Role;
 import com.hrmanagement.feature.role.RoleRepository;
 import com.hrmanagement.feature.user.dto.CreateUserRequest;
@@ -20,6 +23,7 @@ import com.hrmanagement.feature.user.dto.UserResponse;
 
 import org.springframework.data.jpa.domain.PredicateSpecification;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -32,11 +36,17 @@ public class UserServiceImpl implements UserService {
     private final CompanyRepository companyRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AttendanceRepository attendanceRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
 
     public UserServiceImpl(UserRepository userRepository,
             CompanyRepository companyRepository,
             RoleRepository roleRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            AttendanceRepository attendanceRepository,
+            RefreshTokenRepository refreshTokenRepository) {
+        this.attendanceRepository = attendanceRepository;
+        this.refreshTokenRepository = refreshTokenRepository;
         this.userRepository = userRepository;
         this.companyRepository = companyRepository;
         this.roleRepository = roleRepository;
@@ -115,10 +125,14 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public void delete(Long id) {
-        if (!userRepository.existsById(id)) {
-            throw new ResourceNotFoundException("User", "id", id);
-        }
-        userRepository.deleteById(id);
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "id", id));
+        Long deletedBy = SecurityUtil.getCurrentUserId().orElse(null);
+        // Soft delete: row stays in DB, hidden by @SQLRestriction
+        user.softDelete(deletedBy);
+        // Related data: revoke login tokens and hide the user's attendance records
+        refreshTokenRepository.revokeAllByUserId(id);
+        attendanceRepository.softDeleteAllByUserId(id, Instant.now(), deletedBy);
     }
 
     private Company resolveCompany(Long companyId) {

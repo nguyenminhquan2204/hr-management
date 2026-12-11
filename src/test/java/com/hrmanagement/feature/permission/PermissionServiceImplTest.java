@@ -20,6 +20,10 @@ import com.hrmanagement.feature.permission.dto.UpdatePermissionRequest;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.security.core.context.SecurityContextHolder;
+
+import com.hrmanagement.common.TestDataFactory;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -184,19 +188,25 @@ class PermissionServiceImplTest {
     // ========== delete ==========
 
     @Test
-    @DisplayName("delete - success: calls deleteById once")
-    void delete_success_callsDeleteById() {
-        when(permissionRepository.existsById(1L)).thenReturn(true);
+    @DisplayName("delete - success: soft-deletes the record and does not remove the row")
+    void delete_success_softDeletesRecord() {
+        TestDataFactory.actAsUser(42L);
+        Permission entity = new Permission();
+        when(permissionRepository.findById(1L)).thenReturn(java.util.Optional.of(entity));
 
         permissionService.delete(1L);
 
-        verify(permissionRepository, times(1)).deleteById(1L);
+        SecurityContextHolder.clearContext();
+
+        assertThat(entity.isDeleted()).isTrue();
+        assertThat(entity.getDeletedBy()).isEqualTo(42L);
+        verify(permissionRepository, never()).deleteById(anyLong());
     }
 
     @Test
     @DisplayName("delete - not found: throws ResourceNotFoundException")
     void delete_notFound_throwsResourceNotFoundException() {
-        when(permissionRepository.existsById(99L)).thenReturn(false);
+        when(permissionRepository.findById(99L)).thenReturn(java.util.Optional.empty());
 
         assertThatThrownBy(() -> permissionService.delete(99L))
                 .isInstanceOf(ResourceNotFoundException.class);

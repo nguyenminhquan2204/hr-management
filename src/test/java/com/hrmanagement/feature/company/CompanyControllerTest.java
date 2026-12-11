@@ -51,7 +51,7 @@ class CompanyControllerTest {
 
     @AfterEach
     void cleanUp() {
-        companyRepository.deleteAll();
+        testDataFactory.deleteAllData();
         testDataFactory.cleanup();
     }
 

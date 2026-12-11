@@ -43,12 +43,9 @@ Role phải tồn tại trước khi User có thể được phân quyền (Phas
 - Depended by: `user` (ManyToMany via `user_role` join table — Phase 3)
 
 ## Integration Test Notes
-`@AfterEach` phải xóa theo thứ tự:
-```java
-roleRepository.deleteAll();       // TRƯỚC: xóa permission_role entries
-permissionRepository.deleteAll(); // SAU: mới an toàn xóa permissions
-```
-Đảo ngược thứ tự → FK constraint violation trên `permission_role.permission_id`.
+`@AfterEach` gọi `testDataFactory.deleteAllData()` (xóa cứng bằng SQL, đúng thứ tự FK).
+Không dùng `repository.deleteAll()`: entity dùng soft delete nên hàng vẫn còn trong DB
+và làm vỡ unique key ở test kế tiếp.
 
 ## Known Limitations
 - ⚠️ Không có sorting trên GET list — trả về theo thứ tự DB insertion trong page.

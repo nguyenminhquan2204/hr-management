@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.hrmanagement.exception.DuplicateResourceException;
 import com.hrmanagement.exception.ResourceNotFoundException;
+import com.hrmanagement.security.SecurityUtil;
 import com.hrmanagement.feature.permission.Permission;
 import com.hrmanagement.feature.permission.PermissionRepository;
 import com.hrmanagement.feature.role.dto.CreateRoleRequest;
@@ -89,10 +90,10 @@ public class RoleServiceImpl implements RoleService {
     @Override
     @Transactional
     public void delete(Long id) {
-        if (!roleRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Role", "id", id);
-        }
-        roleRepository.deleteById(id);
+        Role entity = roleRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Role", "id", id));
+        // Soft delete: row stays in DB, hidden by @SQLRestriction, deleted_by comes from the caller
+        entity.softDelete(SecurityUtil.getCurrentUserId().orElse(null));
     }
 
     private List<Permission> resolvePermissions(List<Long> permissionIds) {

@@ -4,7 +4,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Optional;
 
@@ -19,6 +23,13 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
     @Override
     @EntityGraph(attributePaths = "user")
     Optional<Attendance> findById(Long id);
+
+    // Used when a user is soft-deleted: hide all of that user's records too
+    @Modifying
+    @Query("UPDATE Attendance a SET a.deletedAt = :deletedAt, a.deletedBy = :deletedBy WHERE a.user.id = :userId")
+    int softDeleteAllByUserId(@Param("userId") Long userId,
+            @Param("deletedAt") Instant deletedAt,
+            @Param("deletedBy") Long deletedBy);
 
     @Override
     @EntityGraph(attributePaths = "user")

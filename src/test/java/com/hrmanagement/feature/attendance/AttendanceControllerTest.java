@@ -69,8 +69,7 @@ class AttendanceControllerTest {
 
     @AfterEach
     void cleanUp() {
-        attendanceRepository.deleteAll();
-        userRepository.deleteAll();
+        testDataFactory.deleteAllData();
         testDataFactory.cleanup();
     }
 

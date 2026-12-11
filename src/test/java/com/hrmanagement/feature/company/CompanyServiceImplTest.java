@@ -20,6 +20,10 @@ import com.hrmanagement.feature.company.dto.UpdateCompanyRequest;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.security.core.context.SecurityContextHolder;
+
+import com.hrmanagement.common.TestDataFactory;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -34,6 +38,9 @@ class CompanyServiceImplTest {
 
     @Mock
     private CompanyRepository companyRepository;
+
+    @Mock
+    private com.hrmanagement.feature.user.UserRepository userRepository;
 
     @InjectMocks
     private CompanyServiceImpl companyService;
@@ -185,19 +192,25 @@ class CompanyServiceImplTest {
     // ========== delete ==========
 
     @Test
-    @DisplayName("delete - success: calls deleteById once")
-    void delete_success_callsDeleteById() {
-        when(companyRepository.existsById(1L)).thenReturn(true);
+    @DisplayName("delete - success: soft-deletes the record and does not remove the row")
+    void delete_success_softDeletesRecord() {
+        TestDataFactory.actAsUser(42L);
+        Company entity = new Company();
+        when(companyRepository.findById(1L)).thenReturn(java.util.Optional.of(entity));
 
         companyService.delete(1L);
 
-        verify(companyRepository, times(1)).deleteById(1L);
+        SecurityContextHolder.clearContext();
+
+        assertThat(entity.isDeleted()).isTrue();
+        assertThat(entity.getDeletedBy()).isEqualTo(42L);
+        verify(companyRepository, never()).deleteById(anyLong());
     }
 
     @Test
     @DisplayName("delete - not found: throws ResourceNotFoundException")
     void delete_notFound_throwsResourceNotFoundException() {
-        when(companyRepository.existsById(99L)).thenReturn(false);
+        when(companyRepository.findById(99L)).thenReturn(java.util.Optional.empty());
 
         assertThatThrownBy(() -> companyService.delete(99L))
                 .isInstanceOf(ResourceNotFoundException.class);
