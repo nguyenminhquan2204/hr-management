@@ -71,29 +71,42 @@ Client
    → AuthenticationManager.authenticate()
    → CustomUserDetailsService.loadUserByUsername() → query DB
    → Password verified (BCrypt)
-   → JwtEncoder creates access token (15min) + refresh token (7d)
+   → JwtEncoder creates access token + refresh token (lifetimes from jwt.access-token-expiration
+     and jwt.refresh-expiration; refresh token is stored as a SHA-256 hash in refresh_tokens)
    → Return tokens to client
 
 2. Authenticated Request:
    Client → [Authorization: Bearer <access_token>]
    → SecurityFilterChain → oauth2ResourceServer
-   → JwtDecoder verifies token automatically (HS512)
+   → JwtDecoder verifies token automatically (HS256)
    → SecurityContext populated with user info
    → Controller → Service → Repository → Response
 
 3. Token Refresh:
    Client → POST /api/v1/auth/refresh (refresh token)
-   → Validate refresh token → Issue new access token
-   → Return new tokens
+   → Token read from the refresh_token cookie, or from the body as a fallback
+   → Validate hash in DB, revoke old token (rotation) → Issue new access + refresh tokens
+   → Return new tokens (cookie is set again)
 ```
 
 ### Permission Check Flow
 ```
    Request arrives with JWT
    → JWT contains: sub (email), userId, roles
-   → For endpoint-level: Spring Security checks roles
-   → For fine-grained: Permission entity maps (apiPath + method) to Role
-   → Service layer can check: does user's role have permission for this action?
+   → SecurityConfig: `anyRequest().access(PermissionAuthorizationManager)`
+   → The manager caches roleName → permissions (loaded once at startup) and allows the request when
+     a permission of one of the user's roles matches the HTTP method and the API path (Ant pattern)
+   → No match = 403. Public paths are listed in SecurityConfig WHITELIST
+   → The cache is rebuilt only at startup and by PermissionSynchronizer (when app.seed-data=true).
+     Role / permission changes made through the API are NOT picked up until a restart.
+```
+
+### Check-in / Check-out Flow (API key)
+```
+   Device → POST /api/v1/attendances/check-in | check-out (header X-API-Key, body: email)
+   → ApiKeyAuthenticationFilter (before BearerTokenAuthenticationFilter) grants one authority
+   → SecurityConfig requires that authority for these two paths only (no JWT)
+   → Key comes from app.attendance.api-key; empty key = endpoints disabled
 ```
 
 ---
@@ -109,7 +122,9 @@ feature/
 ├── company/                 # Company CRUD
 ├── role/                    # Role CRUD + assign permissions
 ├── permission/              # Permission CRUD + RBAC mapping
-└── attendance/              # Daily attendance records (depends on user)
+├── attendance/              # Daily attendance records + API key check-in / check-out (depends on user)
+├── file/                    # Image upload (avatars, logos), served from /uploads/**
+└── dashboard/               # Summary counts (users, companies, roles, permissions)
 ```
 
 ### Feature Dependencies
@@ -127,6 +142,14 @@ permission  ← (no dependencies)
 auth        ← user (authenticate, generate token)
 
 attendance  ← user (ManyToOne: attendance belongs to user)
+
+Reverse links found in code (circular, see PROJECT-STATUS Deferred Issues):
+user        ← attendance (UserServiceImpl.delete uses AttendanceRepository.softDeleteAllByUserId)
+user        ← auth       (UserServiceImpl.delete uses RefreshTokenRepository.revokeAllByUserId)
+company     ← user       (CompanyServiceImpl.delete uses UserRepository.clearCompany)
+
+dashboard   ← user, company, role, permission (read-only counts)
+file        ← (no dependencies; stores files on local disk, see ADR-002)
 ```
 
 Dependency rules:
@@ -134,22 +157,31 @@ Dependency rules:
 - `role` depends on `permission`
 - `user` depends on `role` and `company`
 - `auth` depends on `user`
-- **No circular dependencies allowed**
+- `attendance` depends on `user`
+- **No circular dependencies allowed.** Current code breaks this: `user` also uses the `attendance` and `auth` repositories, and `company` uses `UserRepository` (see above)
 
 ---
 
 ## Cross-Cutting Concerns
 
 ### Security
-- JWT via Spring Security's oauth2-resource-server — no custom filter
-- Algorithm: HS512 (symmetric secret key)
-- Access token: 15 min / Refresh token: 7 days
+- JWT via Spring Security's oauth2-resource-server. One custom filter: `ApiKeyAuthenticationFilter` (check-in / check-out only)
+- Algorithm: HS256 (symmetric secret key, `jwt.secret`; PROJECT-RULES.md still says HS512)
+- Access token claims: `sub` (email), `userId`, `roles` (`ROLE_<name>` list). `JwtConfig` maps `roles` to authorities with no prefix
+- Public paths (`SecurityConfig` WHITELIST): Swagger / OpenAPI, `/auth/login|register|refresh|me|logout`, `/dashboard`, `/uploads/**`
+- Access token and refresh token lifetimes come from `jwt.access-token-expiration` / `jwt.refresh-expiration`
+  (example config: access token about 1000 days for development, refresh token 7 days; shorten for production)
 - Secret key loaded from environment variable, never hardcoded
-- Permission-based authorization: each Permission maps an API path + HTTP method to roles
+- Permission-based authorization: each Permission maps an API path + HTTP method to roles (see ADR-003).
+  The permission cache is loaded at startup (`PermissionAuthorizationManager.loadCache()`)
+- Refresh token cookie: HttpOnly, Secure, SameSite=Lax, path `/api/v1/auth`, Max-Age 3 days (token lifetime is `jwt.refresh-expiration`)
+- 401 / 403 JSON bodies come from the entry point and access denied handler in `SecurityConfig`
 
 ### Exception Handling
 - `GlobalExceptionHandler` (`@RestControllerAdvice`) catches all exceptions
-- All responses use `ApiResponse<T>` wrapper — including errors
+- All responses use `ApiResponse<T>` wrapper (`statusCode`, `message`, `data` or `error` / `details`; null fields are omitted), including errors
+- Handled: custom exceptions (404, 409, 400, 401), `BadCredentialsException`, validation (400 with `details`), `DataIntegrityViolationException` (409), unreadable body, bad param type, wrong method (405), catch-all 500
+- Exceptions do not extend a shared `AppException` (PROJECT-RULES.md section 9 expects one)
 - No stack traces or SQL errors exposed to client
 
 ### Audit Fields
@@ -178,5 +210,5 @@ Dependency rules:
 ### Future Considerations (not implemented yet)
 - Horizontal scaling: stateless design already supports multiple instances behind load balancer
 - Caching: Spring Cache + Redis for frequently accessed data (roles, permissions)
-- File storage: if avatar/logo upload needed, use external storage (S3) with presigned URLs
-- Search: if full-text search needed, consider Elasticsearch for user/company search
+- File storage: uploads now use local disk (ADR-002); move to external storage (S3) with presigned URLs if you scale out
+- Search: dynamic filters use JPA Specification (ADR-004, only users so far); consider Elasticsearch if full-text search is needed

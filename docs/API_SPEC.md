@@ -1,6 +1,7 @@
 # API Specification
 
-> All endpoints return `ApiResponse<T>` wrapper.
+> All endpoints return the `ApiResponse<T>` wrapper: `statusCode`, `message`, and either `data` (success)
+> or `error` / `details` (failure). Fields that are null are left out of the JSON. There is no `timestamp` field.
 > Update this file whenever endpoints change.
 
 ---
@@ -8,8 +9,8 @@
 ## Base URL
 
 ```
-Development: http://localhost:8080/api/v1
-Production:  https://api.example.com/api/v1
+Development: http://localhost:8686/api/v1
+Production:  https://hr-management.example.com/api/v1  (placeholder host from OpenAPIConfig)
 ```
 
 ---
@@ -17,7 +18,17 @@ Production:  https://api.example.com/api/v1
 ## Authentication
 
 All endpoints require JWT in `Authorization: Bearer <accessToken>` header,
-except those marked as  **Public**. 🔑 = authenticated with the `X-API-Key` header instead of a JWT.
+except those marked 🔓 (listed in the `SecurityConfig` WHITELIST). 🔑 = authenticated with the `X-API-Key` header instead of a JWT.
+
+**Authorization (RBAC):** every 🔒 endpoint is also checked by `PermissionAuthorizationManager`. The JWT `roles`
+claim must contain a role that has a permission with the same HTTP method and API path (Ant pattern).
+Failures return the standard error body:
+| Status | When |
+|--------|------|
+| 401 | Missing, invalid or expired JWT ("Invalid or expired token") |
+| 403 | No role of the user has a matching permission ("You do not have permission to access this resource") |
+
+**Pagination:** list endpoints use Spring `Pageable`: `page` (1-based), `size` (default 20), `sort` (`field,asc|desc`, no default sort).
 
 **Delete is a soft delete.** `DELETE` endpoints keep the row and set `deletedAt` / `deletedBy`; the record
 then returns 404 and disappears from lists. Re-using a deleted unique value (email, company name, role name)
@@ -27,7 +38,7 @@ returns 409. See `docs/DATABASE.md`, "Audit Columns".
 
 ## 1. Auth
 
-### POST /auth/login 
+### POST /auth/login 🔓
 
 Login and receive tokens.
 
@@ -47,8 +58,7 @@ Login and receive tokens.
     "accessToken": "eyJ...",
     "refreshToken": "eyJ..."
   },
-  "message": "Login successful",
-  "timestamp": "20xx-02-28T10:00:00"
+  "message": "Login successful"
 }
 ```
 
@@ -63,11 +73,11 @@ Set-Cookie: refresh_token=eyJ...;
 | Status | When |
 |--------|------|
 | 400 | Missing email or password |
-| 401 | Invalid credentials |
+| 401 | Invalid credentials ("Invalid email or password") |
 
 ---
 
-### POST /auth/register 
+### POST /auth/register 🔓
 
 Register a new user account.
 
@@ -96,20 +106,21 @@ Register a new user account.
     "address": "Ho Chi Minh City",
     "createdAt": "20xx-02-28T10:00:00Z"
   },
-  "message": "User registered",
-  "timestamp": "20xx-02-28T10:00:00"
+  "message": "Registration successful"
 }
 ```
 
 **Errors:**
 | Status | When |
 |--------|------|
-| 400 | Validation failed (blank name, invalid email, password < 8 chars) |
+| 400 | Validation failed (name 2-100 chars, valid email, password 8-100 chars, age 1-150, address max 255) |
 | 409 | Email already exists |
+
+**Note:** the new user has no company and no role, so it has no RBAC permission until an admin assigns a role.
 
 ---
 
-### POST /auth/refresh 
+### POST /auth/refresh 🔓
 
 Get new access token using refresh token.
 
@@ -132,34 +143,34 @@ Get new access token using refresh token.
     "accessToken": "eyJ...(new)",
     "refreshToken": "eyJ...(new)"
   },
-  "message": "Token refreshed",
-  "timestamp": "20xx-02-28T10:15:00"
+  "message": "Token refreshed successfully"
 }
 ```
 
-Also sets new `refresh_token` cookie (replaces old one).
+Also sets new `refresh_token` cookie (replaces old one). The old refresh token is revoked (rotation).
+The cookie `Max-Age` is 3 days while the token itself lives as long as `jwt.refresh-expiration` (7 days in the example config).
 
 **Errors:**
 | Status | When |
 |--------|------|
 | 401 | No refresh token provided |
-| 401 | Refresh token expired or revoked |
+| 401 | Refresh token unknown, expired or revoked |
 
 ---
 
-### POST /auth/logout
+### POST /auth/logout 🔓*
 
 Invalidate refresh token and clear cookie.
 
-**Request:** No body needed. Token taken from cookie or Authorization header.
+**Request:** No body needed. The refresh token is read from the `refresh_token` cookie only (not from the Authorization header).
+Without the cookie it still returns 200 and clears the cookie.
 
 **Success Response (200):**
 ```json
 {
   "statusCode": 200,
   "data": null,
-  "message": "Logged out",
-  "timestamp": "20xx-02-28T11:00:00"
+  "message": "Logout successful"
 }
 ```
 
@@ -168,9 +179,14 @@ Invalidate refresh token and clear cookie.
 Set-Cookie: refresh_token=; Max-Age=0; Path=/api/v1/auth
 ```
 
+**Errors:**
+| Status | When |
+|--------|------|
+| 401 | Cookie holds an unknown refresh token (the cookie is then NOT cleared) |
+
 ---
 
-### GET /auth/me
+### GET /auth/me 🔓*
 
 Get current logged-in user info.
 
@@ -191,13 +207,20 @@ Get current logged-in user info.
       "name": "TechCorp"
     },
     "roles": [
-      { "id": 1, "name": "ADMIN" }
-    ]
+      { "id": 1, "name": "SUPER_ADMIN" }
+    ],
+    "createdAt": "20xx-02-28T10:00:00Z",
+    "updatedAt": null
   },
-  "message": "Success",
-  "timestamp": "20xx-02-28T10:00:00"
+  "message": "Success"
 }
 ```
+
+**Errors:**
+| Status | When |
+|--------|------|
+| 401 | Invalid or expired JWT. With no token at all the path is still permitAll and the JWT principal is null, so the controller fails with a NullPointerException that the catch-all handler turns into 500 (read from code, not run) |
+| 404 | User of the token no longer exists (for example soft deleted) |
 
 ---
 
@@ -205,14 +228,20 @@ Get current logged-in user info.
 
 ### GET /users 🔒
 
-List all users with pagination.
+List users with pagination and optional filters (all filters are optional and combined with AND).
 
 **Query Parameters:**
 | Param | Type | Default | Description |
 |-------|------|---------|-------------|
 | page | int | 1 | Page number (1-based) |
-| size | int | 10 | Items per page |
-| sort | string | id,asc | Sort field and direction |
+| size | int | 20 | Items per page (Spring default) |
+| sort | string | none | Sort field and direction, for example `id,asc` |
+| name | string | | Contains, case-insensitive |
+| email | string | | Contains, case-insensitive |
+| address | string | | Contains, case-insensitive |
+| ageFrom | int | | Minimum age |
+| ageTo | int | | Maximum age |
+| gender | string | | `MALE`, `FEMALE` or `OTHER` (other values: 400) |
 
 **Success Response (200):**
 ```json
@@ -241,8 +270,7 @@ List all users with pagination.
       }
     ]
   },
-  "message": "Fetch all users",
-  "timestamp": "20xx-02-28T10:00:00"
+  "message": "Users retrieved successfully"
 }
 ```
 
@@ -269,8 +297,7 @@ Get a single user by ID.
     "createdAt": "20xx-02-28T10:00:00Z",
     "updatedAt": null
   },
-  "message": "Fetch user",
-  "timestamp": "20xx-02-28T10:00:00"
+  "message": "User retrieved successfully"
 }
 ```
 
@@ -294,12 +321,16 @@ Create a new user (admin operation — assigns company and roles).
   "age": 30,
   "gender": "FEMALE",
   "address": "Ha Noi",
+  "avatar": null,
   "companyId": 1,
   "roleIds": [3, 5]
 }
 ```
 
-**Success Response (201):**
+Validation: `name` 2-100 chars, `email` valid, `password` min 6 chars, `age` 1-150, `address` max 255.
+`avatar`, `companyId`, `roleIds`, `age`, `gender`, `address` are optional.
+
+**Success Response (201):** (also sets a `Location: /api/v1/users/{id}` header)
 ```json
 {
   "statusCode": 201,
@@ -318,8 +349,7 @@ Create a new user (admin operation — assigns company and roles).
     ],
     "createdAt": "20xx-02-28T10:00:00Z"
   },
-  "message": "User created",
-  "timestamp": "20xx-02-28T10:00:00"
+  "message": "User created successfully"
 }
 ```
 
@@ -341,6 +371,7 @@ Update an existing user.
 {
   "id": 2,
   "name": "Tran Thi B Updated",
+  "email": "tran@example.com",
   "age": 31,
   "gender": "FEMALE",
   "address": "Da Nang",
@@ -365,32 +396,32 @@ Update an existing user.
     "roles": [{ "id": 3, "name": "HR" }],
     "updatedAt": "20xx-02-28T11:00:00Z"
   },
-  "message": "User updated",
-  "timestamp": "20xx-02-28T11:00:00"
+  "message": "User updated successfully"
 }
 ```
 
 **Errors:**
 | Status | When |
 |--------|------|
-| 400 | Validation failed |
+| 400 | Validation failed (`id`, `name` and `email` are required) |
 | 404 | User, Company, or Role not found |
+| 409 | Email already used by another user |
 
-**Note:** `email` and `password` are NOT updatable through this endpoint.
+**Note:** `email` is required and can be changed. `password` cannot be changed through this endpoint.
+`companyId` / `roleIds` / `avatar` are replaced with the values sent (null clears the company, empty list clears the roles).
 
 ---
 
 ### DELETE /users/{id} 🔒
 
-Delete a user. Also revokes all their refresh tokens.
+Soft delete a user. Also revokes all their refresh tokens and soft deletes their attendance records.
 
 **Success Response (200):**
 ```json
 {
   "statusCode": 200,
   "data": null,
-  "message": "User deleted",
-  "timestamp": "20xx-02-28T12:00:00"
+  "message": "User deleted successfully"
 }
 ```
 
@@ -427,8 +458,7 @@ List all companies with pagination.
       }
     ]
   },
-  "message": "Fetch all companies",
-  "timestamp": "20xx-02-28T10:00:00"
+  "message": "Companies retrieved successfully"
 }
 ```
 
@@ -449,8 +479,7 @@ List all companies with pagination.
     "createdAt": "20xx-01-01T00:00:00Z",
     "updatedAt": null
   },
-  "message": "Fetch company",
-  "timestamp": "20xx-02-28T10:00:00"
+  "message": "Company retrieved successfully"
 }
 ```
 
@@ -485,8 +514,7 @@ List all companies with pagination.
     "logo": "/logos/fpt.png",
     "createdAt": "20xx-02-28T10:00:00Z"
   },
-  "message": "Company created",
-  "timestamp": "20xx-02-28T10:00:00"
+  "message": "Company created successfully"
 }
 ```
 
@@ -494,6 +522,7 @@ List all companies with pagination.
 | Status | When |
 |--------|------|
 | 400 | Validation failed (blank name) |
+| 409 | Company name already exists |
 
 ---
 
@@ -517,6 +546,7 @@ List all companies with pagination.
 |--------|------|
 | 400 | Validation failed |
 | 404 | Company not found |
+| 409 | Company name already used by another company |
 
 ---
 
@@ -527,8 +557,7 @@ List all companies with pagination.
 {
   "statusCode": 200,
   "data": null,
-  "message": "Company deleted",
-  "timestamp": "20xx-02-28T12:00:00"
+  "message": "Company deleted successfully"
 }
 ```
 
@@ -541,7 +570,7 @@ List all companies with pagination.
 
 ---
 
-## 4. Roles ✅ implemented
+## 4. Roles
 
 ### GET /roles 🔒
 
@@ -567,8 +596,7 @@ List all roles with pagination.
       }
     ]
   },
-  "message": "Fetch all roles",
-  "timestamp": "20xx-02-28T10:00:00"
+  "message": "Roles retrieved successfully"
 }
 ```
 
@@ -612,16 +640,16 @@ List all roles with pagination.
     ],
     "createdAt": "20xx-02-28T10:00:00Z"
   },
-  "message": "Role created",
-  "timestamp": "20xx-02-28T10:00:00"
+  "message": "Role created successfully"
 }
 ```
 
 **Errors:**
 | Status | When |
 |--------|------|
-| 400 | Validation failed (blank name) |
+| 400 | Validation failed (blank name, `permissionIds` missing; an empty list is allowed) |
 | 404 | One or more Permission IDs not found |
+| 409 | Role name already exists |
 
 ---
 
@@ -646,6 +674,7 @@ List all roles with pagination.
 |--------|------|
 | 400 | Validation failed |
 | 404 | Role or Permission not found |
+| 409 | Role name already used by another role |
 
 ---
 
@@ -656,12 +685,12 @@ List all roles with pagination.
 {
   "statusCode": 200,
   "data": null,
-  "message": "Role deleted",
-  "timestamp": "20xx-02-28T12:00:00"
+  "message": "Role deleted successfully"
 }
 ```
 
-**Note:** Also removes this role from all users who had it (clears join table entries).
+**Note:** Soft delete. The role disappears from lists and from users, but `user_role` / `permission_role` rows stay in the database.
+JWTs already issued keep the role name until they expire.
 
 **Errors:**
 | Status | When |
@@ -694,8 +723,7 @@ List all permissions with pagination.
       }
     ]
   },
-  "message": "Fetch all permissions",
-  "timestamp": "20xx-02-28T10:00:00"
+  "message": "Permissions retrieved successfully"
 }
 ```
 
@@ -736,15 +764,14 @@ List all permissions with pagination.
     "module": "USER",
     "createdAt": "20xx-02-28T10:00:00Z"
   },
-  "message": "Permission created",
-  "timestamp": "20xx-02-28T10:00:00"
+  "message": "Permission created successfully"
 }
 ```
 
 **Errors:**
 | Status | When |
 |--------|------|
-| 400 | Validation failed (blank name, invalid method) |
+| 400 | Validation failed (blank `name`, `apiPath`, `method` or `module`; the `method` value is not checked against real HTTP methods) |
 | 409 | Duplicate apiPath + method combination |
 
 ---
@@ -780,12 +807,11 @@ List all permissions with pagination.
 {
   "statusCode": 200,
   "data": null,
-  "message": "Permission deleted",
-  "timestamp": "20xx-02-28T12:00:00"
+  "message": "Permission deleted successfully"
 }
 ```
 
-**Note:** Also removes this permission from all roles (clears join table entries).
+**Note:** Soft delete. The permission disappears from lists and from roles, but the join table rows stay.
 
 **Errors:**
 | Status | When |
@@ -794,11 +820,13 @@ List all permissions with pagination.
 
 ---
 
-## 7. Dashboard
+## 6. Dashboard
 
-### GET /dashboard 🔒
+### GET /dashboard 🔓
 
 Get summary counts for the admin dashboard.
+
+> **Note:** this path is in the `SecurityConfig` WHITELIST (permitAll), so no token is needed. Confirm this is intended.
 
 **Success Response (200):**
 ```json
@@ -810,20 +838,21 @@ Get summary counts for the admin dashboard.
     "totalRoles": 5,
     "totalPermissions": 20
   },
-  "message": "Lấy thông tin dashboard thành công"
+  "message": "Dashboard retrieved successfully"
 }
 ```
 
 ---
 
-## 8. Attendances
+## 7. Attendances
 
 Daily attendance records. One record per user per day (`userId` + `workDate` is unique).
 Times are local `HH:mm:ss`, dates are `yyyy-MM-dd`.
 
-**Status rules** (when `status` is not sent): no `checkInTime` = `ABSENT`; check-in after
+**Status rules:** the status is derived from `checkInTime`: none = `ABSENT`; after
 `app.attendance.work-start-time` (default `09:00`) = `LATE`; otherwise `PRESENT`.
-Allowed values: `PRESENT`, `LATE`, `ABSENT`, `ON_LEAVE`.
+The only `status` value the server keeps from a request is `ON_LEAVE`. `PRESENT`, `LATE` and `ABSENT`
+sent by the client are ignored and re-derived. Allowed values: `PRESENT`, `LATE`, `ABSENT`, `ON_LEAVE` (others: 400).
 
 **Time rules:** `checkOutTime` needs a `checkInTime` and must not be before it (400 otherwise).
 
@@ -831,7 +860,7 @@ Allowed values: `PRESENT`, `LATE`, `ABSENT`, `ON_LEAVE`.
 
 List attendance records with pagination (`page`, `size`, `sort`, same as `/users`).
 
-**Success Response (200):** `data` is `{ meta, result[] }`, message "Attendances retrieved successfully".
+**Success Response (200):** `data` is `{ meta, result[] }`, message "Attendances retrieved successfully". No filters yet.
 
 ---
 
@@ -898,7 +927,7 @@ List attendance records with pagination (`page`, `size`, `sort`, same as `/users
 
 **Success Response (200):** same structure as GET /{id}.
 
-**Note:** `userId` and `workDate` cannot be changed. If `status` is null it is derived again.
+**Note:** `userId` and `workDate` cannot be changed. Status follows the rules above (derived unless `ON_LEAVE`).
 
 **Errors:**
 | Status | When |
@@ -911,7 +940,7 @@ List attendance records with pagination (`page`, `size`, `sort`, same as `/users
 ### POST /attendances/check-in 🔑
 
 Check in for today. **No JWT.** Authenticated with an API key in the `X-API-Key` header
-(`app.attendance.api-key`, set via env `ATTENDANCE_API_KEY`). The employee is identified by email.
+(`app.attendance.api-key` in the app config; the repo defines no environment variable for it). The employee is identified by email.
 Date and time come from the server clock. Status is derived (`PRESENT` or `LATE`).
 If HR already created today's record without a check-in (for example `ABSENT`), it is filled in.
 
@@ -943,7 +972,7 @@ Check out for today. Same headers and body as check-in. Sets `checkOutTime` on t
 **Errors:**
 | Status | When |
 |--------|------|
-| 400 | Invalid email, no check-in today, or already checked out |
+| 400 | Invalid email, no check-in today ("No check-in found for today"), or already checked out |
 | 401 | API key missing or wrong |
 | 404 | No user with this email |
 
@@ -957,37 +986,7 @@ Check out for today. Same headers and body as check-in. Sets `checkOutTime` on t
 
 ---
 
-## Error Response Format
-
-All errors follow this structure:
-
-```json
-{
-  "statusCode": 400,
-  "data": null,
-  "message": "Detailed error message",
-  "timestamp": "20xx-02-28T10:00:00"
-}
-```
-
-Validation errors include field details:
-
-```json
-{
-  "statusCode": 400,
-  "data": {
-    "email": "Invalid email format",
-    "password": "Password must be 8-100 characters",
-    "name": "Name is required"
-  },
-  "message": "Validation failed",
-  "timestamp": "20xx-02-28T10:00:00"
-}
-```
-
----
-
-## 6. Files
+## 8. Files
 
 ### POST /files 🔒
 
@@ -1005,7 +1004,7 @@ Upload a single file to the server. The returned `fileName` is then used to upda
 
 | Rule | Constraint |
 |------|-----------|
-| File name | Must not be blank, no special characters except `-` `_` `.` |
+| File name | Must not be blank. Characters other than letters, digits, `-` `_` `.` are replaced with `_` when stored |
 | Allowed extensions | `jpg`, `jpeg`, `png`, `gif`, `webp` |
 | Max file size | 5 MB (5,242,880 bytes) |
 | Allowed folders | `avatars`, `logos` |
@@ -1021,8 +1020,7 @@ Upload a single file to the server. The returned `fileName` is then used to upda
     "size": 204800,
     "uploadedAt": "20xx-02-28T10:00:00Z"
   },
-  "message": "File uploaded",
-  "timestamp": "20xx-02-28T10:00:00"
+  "message": "File uploaded"
 }
 ```
 
@@ -1030,10 +1028,12 @@ Upload a single file to the server. The returned `fileName` is then used to upda
 | Status | When |
 |--------|------|
 | 400 | No file provided |
-| 400 | File name is blank or contains invalid characters |
+| 400 | File name is blank |
 | 400 | File extension not allowed (only jpg/jpeg/png/gif/webp) |
 | 400 | File size exceeds 5 MB |
 | 400 | Folder value is not `avatars` or `logos` |
+
+Missing `file` or `folder` parameter has no dedicated handler, so the catch-all handler returns 500 (read from code, not run).
 
 **Usage flow:**
 
@@ -1044,10 +1044,47 @@ Upload a single file to the server. The returned `fileName` is then used to upda
 ```
 
 **File storage:**
-- Files are saved under `{upload-dir}/{folder}/` on the server file system
-- `upload-dir` is configured via `app.upload.base-dir` in `application.yml`
+- Files are saved under `{base-dir}/{folder}/` on the server file system
+- `base-dir` is configured via `app.upload.base-dir` in `application.yml`
 - Stored file name = `{epochMillis}_{sanitizedOriginalName}` to avoid collisions
-- Served as static resources at `/uploads/**`
+- Served as static resources at `/uploads/**` (public, in the `SecurityConfig` WHITELIST)
+
+---
+
+> \* `/auth/me` and `/auth/logout` are in the `SecurityConfig` WHITELIST (permitAll) but still read the JWT / refresh cookie.
+> Spring Security does not enforce a JWT on them, to be reviewed.
+
+---
+
+## Error Response Format
+
+All errors follow this structure:
+
+```json
+{
+  "statusCode": 404,
+  "message": "User not found with id: 99",
+  "error": "Not Found"
+}
+```
+
+Validation errors (400) list every failed field in `details`:
+
+```json
+{
+  "statusCode": 400,
+  "message": "Invalid data",
+  "error": "Bad Request",
+  "details": [
+    "email: Email format is invalid",
+    "name: Name must not be blank"
+  ]
+}
+```
+
+Other mapped errors: 409 `Resource already exists or is still referenced` (database unique key, including
+values still held by soft deleted rows), 405 unsupported method, 400 unreadable body or bad parameter type,
+500 `An internal error occurred, please try again later`.
 
 ---
 
@@ -1058,8 +1095,8 @@ Upload a single file to the server. The returned `fileName` is then used to upda
 | POST | /auth/login | 🔓 | Login |
 | POST | /auth/register | 🔓 | Register |
 | POST | /auth/refresh | 🔓 | Refresh token |
-| POST | /auth/logout | 🔒 | Logout |
-| GET | /auth/me | 🔒 | Current user info |
+| POST | /auth/logout | 🔓* | Logout |
+| GET | /auth/me | 🔓* | Current user info |
 | GET | /users | 🔒 | List users |
 | GET | /users/{id} | 🔒 | Get user |
 | POST | /users | 🔒 | Create user |
@@ -1080,8 +1117,7 @@ Upload a single file to the server. The returned `fileName` is then used to upda
 | POST | /permissions | 🔒 | Create permission |
 | PUT | /permissions | 🔒 | Update permission |
 | DELETE | /permissions/{id} | 🔒 | Delete permission |
-| POST | /files | 🔒 | Upload file (avatar / logo) |
-| GET | /dashboard | 🔒 | Dashboard summary counts |
+| GET | /dashboard | 🔓 | Dashboard summary counts |
 | GET | /attendances | 🔒 | List attendances |
 | GET | /attendances/{id} | 🔒 | Get attendance |
 | POST | /attendances | 🔒 | Create attendance |
@@ -1089,3 +1125,4 @@ Upload a single file to the server. The returned `fileName` is then used to upda
 | POST | /attendances/check-out | 🔑 | Check out by email (API key) |
 | PUT | /attendances | 🔒 | Update attendance |
 | DELETE | /attendances/{id} | 🔒 | Delete attendance |
+| POST | /files | 🔒 | Upload file (avatar / logo) |

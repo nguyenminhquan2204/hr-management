@@ -24,8 +24,8 @@ protected API call depends on JWT tokens issued here.
 - **No auto-login on register**: registration returns user data only; the client
   must call `/login` separately. Keeps concerns separated and allows future
   email-verification to slot in before first login.
-- **Vietnamese user-facing messages**: all success/error strings are in Vietnamese
-  to match the project's target audience.
+- **English messages**: success and error strings in controllers, services and
+  `GlobalExceptionHandler` are in English (an older version of this file said Vietnamese).
 
 ## Considered and Rejected
 - **RS256 asymmetric keys**: rejected because the system is a single-service
@@ -42,22 +42,25 @@ protected API call depends on JWT tokens issued here.
 - Depended by: every protected endpoint (they require a valid JWT issued here)
 
 ## Known Limitations
-- No expired/revoked token cleanup job — old `RefreshToken` rows accumulate
-  indefinitely. Acceptable for early development; a `@Scheduled` purge should be
-  added before production.
-- `revokeAllByUserId` repository method exists but is not yet exposed via any
-  endpoint. Infrastructure for a future "logout from all devices" feature.
-- Cookie `Max-Age` (3 days) is shorter than the refresh token TTL (7 days),
-  meaning the cookie can expire while the token is still valid. This is
-  intentional — it forces browser clients to re-authenticate more frequently
-  while mobile clients using the body token get the full 7-day window.
+- No expired/revoked token cleanup job running: `ScheduledTasks.cleanupExpiredRefreshTokens`
+  exists but `@Scheduled` is commented out, so old `RefreshToken` rows accumulate.
+- `revokeAllByUserId` is used by `UserServiceImpl.delete` (revoke tokens of a deleted user).
+  It is not exposed as a "logout from all devices" endpoint.
+- `/auth/me` and `/auth/logout` are in the SecurityConfig WHITELIST (permitAll). `logout` reads only the
+  cookie and returns 401 (cookie not cleared) when the cookie token is unknown.
+- `AuthServiceImpl.login` / `register` / `getMe` use `userRepository`, so soft deleted users cannot log in.
+- Password rule differs: register needs 8-100 chars, `POST /users` needs at least 6.
+- Cookie `Max-Age` (3 days, hardcoded in `AuthController`) is shorter than the refresh token TTL
+  (`jwt.refresh-expiration`, 7 days in the example config), so the cookie can expire while the
+  token is still valid. Body-token clients get the full TTL. No code or ADR says if this is on purpose.
 - No email verification on registration — users can register with any email.
   Acceptable for the current development phase.
 - Access-token expiration in `application.yml` is set to ~1000 days
   (`86400000000` ms) — likely a configuration typo (intended 1 day =
   `86400000` ms). Should be corrected before production.
-- `application-test.yml` is missing `jwt.access-token-expiration`, which could
-  cause `@Value` injection failures if test code references that property.
+- The local `application-test.yml` (git-ignored) defines `jwt.expiration`, but `AuthServiceImpl` reads
+  `jwt.access-token-expiration`. The example file `application-test.example.yaml` has the same key name.
+  Context start in the `test` profile fails unless the property is added.
 
 ## Refactor Log
 (Add entries here when significant changes are made. Do NOT edit sections above.)

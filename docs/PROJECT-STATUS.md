@@ -1,6 +1,6 @@
 # Project Status
 
-> Last updated: 2026-12-11 | By: @dev | Session: #5
+> Last updated: 2026-12-11 | By: @dev | Session: #9
 >
 > AI: update this file at the end of every session when asked.
 > Follow this exact format. Keep it concise — under 80 lines.
@@ -8,105 +8,67 @@
 ---
 
 ## Completed
-- ✅ Project skeleton (Spring Boot 4, Maven, application.yml)
-- ✅ Documentation setup (CLAUDE.md, PROJECT-RULES, ARCHITECTURE, DATABASE, API_SPEC)
-- ✅ ADR-001: Refresh token strategy decided (Cookie + Body)
-- ✅ ADR-002: File upload strategy decided (Local Storage + Static Resource Serving)
-- ✅ AI workflow setup (.claude/commands/)
-- ✅ Base exception classes (ResourceNotFoundException, DuplicateResourceException)
-- ✅ GlobalExceptionHandler (@RestControllerAdvice)
-- ✅ ApiResponse wrapper (class with factory methods)
-- ✅ SecurityConfig (permitAll on `/`, `/auth/**`; JWT enforced on rest)
-- ✅ JwtConfig (JwtEncoder, JwtDecoder — ready, enforced)
-- ✅ User CRUD (early-stage, no DTOs — to be refactored in Phase 3)
-- ✅ Auth login endpoint (JWT token generation)
-- ✅ **[2026-03-01]** Permission CRUD — entity, repository, DTOs (records), service, controller
-- ✅ **[2026-03-01]** Permission unit tests — 11 tests, all passing
-- ✅ **[2026-03-01]** Permission integration tests — 11 tests (requires MySQL)
-- ✅ **[2026-03-01]** Permission CONTEXT.md
-- ✅ **[2026-03-01]** Company CRUD — entity, repository, DTOs (records), service, controller
-- ✅ **[2026-03-01]** Company unit tests — 11 tests, all passing
-- ✅ **[2026-03-01]** Company integration tests — 13 tests (requires MySQL)
-- ✅ **[2026-03-02]** Role CRUD — entity (ManyToMany Permission), repository, DTOs (records), service, controller
-- ✅ **[2026-03-02]** Role unit tests — 14 tests
-- ✅ **[2026-03-02]** Role integration tests — 13 tests (requires MySQL)
-- ✅ **[2026-03-02]** Role CONTEXT.md
-- ✅ **[2026-03-02]** User CRUD refactor — entity (ManyToOne Company, ManyToMany Role), DTOs (records), service, controller (pagination)
-- ✅ **[2026-03-02]** User unit tests — 13 tests
-- ✅ **[2026-03-02]** User integration tests — 16 tests (requires MySQL)
-- ✅ **[2026-03-02]** User CONTEXT.md
-- ✅ **[2026-12-11]** Attendance CRUD — entity (ManyToOne User, unique user+date), DTOs, service, controller, InvalidRequestException, seeder permissions
-- ✅ **[2026-12-11]** Attendance unit tests — 17 tests, all passing
-- ✅ **[2026-12-11]** Attendance integration tests — 16 tests (written, not run: MySQL was down)
-- ✅ **[2026-12-11]** Attendance CONTEXT.md
-- ✅ **[2026-12-11]** Attendance check-in / check-out endpoints (API key + email, ApiKeyAuthenticationFilter) + 15 unit tests, 10 integration tests (integration not run)
-- ✅ **[2026-12-11]** PermissionCatalog + PermissionSynchronizer: seeder now adds missing permissions to an existing DB (not run against MySQL yet)
-- ✅ **[2026-12-11]** Audit fields + soft delete: `BaseEntity` (createdAt/By, updatedAt/By, deletedAt/By) on users, companies, roles, permissions, attendances; `JpaAuditingConfig`, `SecurityUtil`; DELETE is now soft; 409 handler for `DataIntegrityViolationException`
-- ✅ **[2026-12-11]** `createdBy` / `updatedBy` / `deletedBy` store the user id (BIGINT, from JWT `userId`), NULL for system actions
-- ✅ **[2026-12-11]** Audit tests: 6 unit (`SecurityUtilTest`), 5 integration (`AuditSoftDeleteIntegrationTest`), all passing. Old service delete tests and integration cleanup (`TestDataFactory.deleteAllData()`) updated
+- ✅ Phases 0 to 3 (foundation, Permission, Company, Role, User): see [PROJECT-STATUS-ARCHIVE.md](PROJECT-STATUS-ARCHIVE.md)
+- ✅ Verified in code (2026-12-11): Auth (login, register, refresh, logout, me), RefreshToken (SHA-256 hash), File upload, RBAC (`PermissionAuthorizationManager`), Dashboard, User filter (JPA Specification), pagination on all lists
+- ✅ Attendance CRUD + check-in / check-out by API key (`ApiKeyAuthenticationFilter`) + CONTEXT.md
+- ✅ `PermissionCatalog` (26 permissions) + `PermissionSynchronizer`: adds missing permissions to an existing DB when `app.seed-data=true`
+- ✅ Audit fields + soft delete: `BaseEntity` on users, companies, roles, permissions, attendances; `*_by` = user id from JWT `userId`; 409 handler for `DataIntegrityViolationException`
+- ✅ Tests: 242 `@Test` methods in 21 classes under `src/test` (not run in this session, needs MySQL)
+- ✅ Docs re-synced with code (2026-12-11, 2 passes): API_SPEC, DATABASE, ARCHITECTURE, CONTEXT.md of 7 features (`dashboard` has none, counts only)
 
 ## In Progress
 _Nothing._
 
 ## Deferred Issues
-- **[P2]** `module` field has no enum validation — accepts any string silently.
-  Defer to Phase 7 when RBAC middleware is built.
+- **[P1]** `/dashboard`, `/auth/me`, `/auth/logout` are in the SecurityConfig WHITELIST (permitAll). Dashboard counts are public. Confirm intent. `/uploads/**` is public too.
+- **[P2]** Attendance: only `ON_LEAVE` is kept from a request; explicit `PRESENT` / `LATE` / `ABSENT` is overwritten (`applyTimesAndStatus`). Old docs said an explicit status wins.
+- **[P2]** RBAC cache loads at startup and in `PermissionSynchronizer` only. Role or permission changes through the API need a restart.
+- **[P2]** `application-test.yml` and `application-test.example.yaml` define `jwt.expiration`, code reads `jwt.access-token-expiration` (test context may fail). Test `ddl-auto` is `update`, rules say `create-drop`.
+- **[P2]** `ScheduledTasks.cleanupExpiredRefreshTokens` has `@Scheduled` commented out (`@EnableScheduling` is on): expired tokens are never purged.
+- **[P2]** Circular feature dependencies: `UserServiceImpl` uses `AttendanceRepository` and `RefreshTokenRepository`, while `attendance` and `auth` use `user`. `CompanyServiceImpl` uses `UserRepository` while `user` uses `company`. ARCHITECTURE says none allowed.
+- **[P2]** `ApiResponse` is a class without `timestamp`, validation errors use `details`; PROJECT-RULES section 5 says a record with `timestamp`. Exceptions do not extend `AppException` (rules section 9).
+- **[P2]** Docs say HS512 (PROJECT-RULES.md), `JwtConfig` uses HS256. Cookie `Max-Age` is 3 days, refresh token lives 7 days.
+- **[P2]** Example config sets the access token to about 1000 days. Shorten before production.
+- **[P2]** `logout` with an unknown cookie token returns 401 and keeps the cookie. Missing `file` / `folder` on `POST /files`, and `/auth/me` without a token, end in the catch-all handler: 500 (read from code, not run).
+- **[P2]** `SecurityConfig` and `ApiKeyAuthenticationFilter` import `com.fasterxml.jackson.databind.ObjectMapper`; Spring Boot 4 rule says `tools.jackson`. Not verified by a build.
+- **[P3]** `module` field has no enum validation. CORS allows a placeholder origin `https://yourdomain.com`.
+- **[P3]** Password length differs: register 8-100, `POST /users` min 6.
+- **[P3]** `DatabaseSeeder` comment says "Permissions (21 records)", `PermissionCatalog` has 26 entries.
+- **[P3]** `Permission.method` accepts any string (only `@NotBlank`), not limited to real HTTP methods.
+- **[P3]** `DatabaseSeeder` writes the seeded users' default password to the log (`log.info`). Dev only (`app.seed-data`).
+- **[P3]** No env variable is defined for `app.attendance.api-key` or `jwt.secret` (config files hold `edit this`).
 
 ## Warnings
 - ⚠️ **Soft delete:** unique keys still count deleted rows (re-using a deleted email/name returns 409).
   `repository.deleteAll()` in tests is now a soft delete: use `TestDataFactory.deleteAllData()`.
-- ⚠️ 3 `AuthControllerTest` tests fail on `main` too (`getMe_noPermission_returns403`, `getMe_withoutToken_returns401`,
-  `logout_noPermission_returns403`): Phase 4 auth is not finished.
-- ⚠️ **Spring Boot 4 / Jackson 3**: `ObjectMapper` is now `tools.jackson.databind.ObjectMapper`
-  (not `com.fasterxml.jackson.databind`). Update all test imports accordingly.
-- ⚠️ **Spring Boot 4 / MockMvc**: `@AutoConfigureMockMvc` moved to
-  `org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc`.
-- ⚠️ Integration tests require a live MySQL at `localhost:3306/hr_management` — CI must
-  provision a MySQL container. H2 is banned per PROJECT-RULES.md.
+- ⚠️ Attendance has a unique (user, work_date) key: only one record per user per day.
+- ⚠️ `AuthControllerTest` had 3 failing tests on `main` (`getMe_noPermission_returns403`, `getMe_withoutToken_returns401`,
+  `logout_noPermission_returns403`). Not re-run, status unknown.
+- ⚠️ **Spring Boot 4 / Jackson 3**: use `tools.jackson.databind.ObjectMapper` in tests.
+- ⚠️ **Spring Boot 4 / MockMvc**: `@AutoConfigureMockMvc` is in `org.springframework.boot.webmvc.test.autoconfigure`.
+- ⚠️ Integration tests need MySQL at `localhost:3306` (H2 is banned). Attendance integration tests were never run.
+
 ## Next Tasks
-0. **[P2]** Show `createdBy` / `updatedBy` in response DTOs if the client needs them (not exposed yet)
-0. **[P2]** Decide how to free unique values of soft-deleted rows (see Warnings)
-0. **[P2]** Attendance: filters (see attendance/CONTEXT.md). Run attendance integration tests with MySQL up.
-1. **[P1]** Auth endpoints — POST /auth/login, POST /auth/register, GET /auth/me (Phase 4)
+1. **[P1]** Decide on the public endpoints (dashboard, auth/me, auth/logout) and fix SecurityConfig or docs
+2. **[P2]** Decide attendance status rule (honor explicit status or not)
+3. **[P2]** Reload the RBAC cache after role / permission changes
+4. **[P2]** Fix test config key, then run the full test suite with MySQL up
+5. **[P2]** Enable the refresh token cleanup job (`@Scheduled`)
+6. **[P3]** Filters (ADR-004) for attendances, companies, roles, permissions
 
 ## Milestones
 
-### Phase 0 — Foundation
-- [x] Base exception classes
-- [x] GlobalExceptionHandler
-- [x] ApiResponse wrapper
-- [x] SecurityConfig
-- [x] JwtConfig
+- [x] Phase 0 to 3: Foundation, Permission, Company, Role, User (done, see archive)
 
-### Phase 1 — Independent Entities
-- [x] Permission CRUD + unit test + integration test + CONTEXT.md
-- [x] Company CRUD + unit test + integration test
-
-### Phase 2 — Role (depends on Permission)
-- [x] Role CRUD + ManyToMany Permission + test + CONTEXT.md
-
-### Phase 3 — User (depends on Role + Company)
-- [x] User CRUD + ManyToOne Company + ManyToMany Role + test + CONTEXT.md
-
-### Phase 4 — Authentication
-- [ ] CustomUserDetailsService
-- [ ] POST /auth/login + POST /auth/register + test
-- [ ] Enable JWT enforce in SecurityConfig
-- [ ] GET /auth/me + test
-
-### Phase 5 — Refresh Token (ADR-001)
-- [ ] RefreshToken entity + repository
-- [ ] POST /auth/refresh + POST /auth/logout + test
-
-### Phase 6 — File Upload (ADR-002)
-- [ ] StorageService + POST /api/v1/files/upload + validation + test
-
-### Phase 7 — RBAC
-- [ ] Middleware: path + method → Permission → Role → allow/deny
-- [ ] Integrate into SecurityFilterChain + 401/403 tests
+### Phase 4 to 7 (Auth, Refresh Token, File Upload, RBAC)
+- [x] CustomUserDetailsService, login, register, me
+- [x] RefreshToken entity, refresh, logout (ADR-001)
+- [x] StorageService + POST /files (ADR-002)
+- [x] Permission-based authorization in SecurityFilterChain (ADR-003)
+- [~] 401/403 tests: `ApiKeyAuthenticationFilterTest` and controller tests exist, results not verified
 
 ### Phase 8 — Polish
-- [ ] Pagination + sorting for all list endpoints
-- [ ] Search / filter
-- [ ] Scheduled job: cleanup expired refresh tokens
+- [x] Pagination + sorting for all list endpoints
+- [~] Search / filter: users done (ADR-004), other modules not yet
+- [ ] Scheduled job: cleanup expired refresh tokens (code exists, not scheduled)
 - [ ] Full review (/review-pr) + final docs update

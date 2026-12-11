@@ -8,17 +8,19 @@ Roles aggregate permissions; users are assigned roles — so nothing else in the
 can work until this module exists.
 
 ## Technical Decisions
-- **Java records for DTOs**: Introduced as the new standard for this project going forward.
-  Request records use Jakarta validation on components; response record uses `static fromEntity()`
-  factory. Existing `auth/` and `user/` modules still use POJOs — this is intentional divergence.
+- **Java records for DTOs**: Request records use Jakarta validation on components; response record
+  uses `static fromEntity()` factory. All feature DTOs are records now.
 - **`(api_path, method)` as unique key**: Two permissions with the same path and method would
   be ambiguous at authorization time. Enforced at DB level (`@UniqueConstraint`) and at service
   level (`existsByApiPathAndMethod` before save).
 - **`method` stored as plain String**: Kept flexible (no enum) so the RBAC middleware in Phase 7
   can match incoming `HttpServletRequest.getMethod()` directly without conversion.
-- **`@PrePersist` / `@PreUpdate` for timestamps**: Avoids Hibernate-specific annotations
-  (`@CreationTimestamp`) and keeps the entity portable. Consistent with the approach used
-  for all new entities going forward.
+- **Audit and soft delete via `BaseEntity`**: timestamps and `*_by` columns are filled by Spring Data
+  auditing (an older version used `@PrePersist` / `@PreUpdate`). `delete()` is a soft delete, and the
+  `(api_path, method)` unique key still counts deleted rows (re-creating it returns 409).
+- **Default permissions live in `config/PermissionCatalog`** (26 entries). `DatabaseSeeder` and
+  `PermissionSynchronizer` read it. Permissions created through this API do not reload the RBAC cache
+  (`PermissionAuthorizationManager.loadCache()` runs only at startup and in the synchronizer).
 - **PUT without path variable** (`PUT /api/v1/permissions`): The `id` is in the request body
   per API_SPEC.md convention — keeps update payload self-contained and consistent with role/user
   update endpoints.
@@ -26,19 +28,19 @@ can work until this module exists.
 ## Considered and Rejected
 - **Enum for `method` field**: Rejected — would require conversion from `HttpServletRequest`
   method string at RBAC check time; plain String is simpler and equally safe with DB constraint.
-- **`@CreationTimestamp` / `@UpdateTimestamp`**: Rejected in favour of `@PrePersist`/`@PreUpdate`
-  to avoid Hibernate-vendor lock-in and for explicitness.
+- **`@CreationTimestamp` / `@UpdateTimestamp`**: Rejected. Timestamps now come from `BaseEntity`
+  (`@CreatedDate` / `@LastModifiedDate`, Spring Data auditing), not `@PrePersist` / `@PreUpdate`.
 
 ## Dependencies
 - Depends on: nothing (fully independent — lowest node in the dependency graph)
-- Depended by: `role` (ManyToMany via `permission_role` join table — Phase 2)
+- Depended by: `role` (ManyToMany via `permission_role` join table — Phase 2), `dashboard` (count),
+  `security/PermissionAuthorizationManager` (reads role permissions)
 
 ## Known Limitations
 - ⚠️ No `module` value validation — accepted string like `"INVALID_MODULE"` will persist silently.
   Intentional: module is a UI/grouping hint only; strict validation can be added in Phase 7 if needed.
-- ⚠️ No sorting on `GET /api/v1/permissions` — returns DB insertion order within the page.
-  Sorting will be added globally in Phase 8 polish.
-- ⚠️ Integration tests require a running MySQL instance at `localhost:3306/hr_management`.
+- ⚠️ `GET /api/v1/permissions` has no default sort. Clients can pass `sort=field,asc`.
+- ⚠️ Integration tests require a running MySQL instance, the database set in `application-test.yml` (profile `test`, local `hr_management_test`).
   This is by design (PROJECT-RULES.md bans H2). CI must provision a MySQL container.
 
 ## Refactor Log
