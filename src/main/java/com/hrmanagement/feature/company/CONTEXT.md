@@ -23,8 +23,10 @@ the full lifecycle management (create, read, update, delete) for company records
 - **Duplicate check before save (not after)**: `existsByName()` is called before
   `companyRepository.save()` to avoid relying on DB constraint violations, which are
   harder to translate into meaningful API error messages.
-- **`existsById` in `delete()`** (not `findById`): No need to load the full entity into
-  memory just to delete it. A plain existence check is sufficient and cheaper.
+- **Soft delete in `delete()`**: loads the entity with `findById` and calls `softDelete()`
+  (sets `deletedAt` / `deletedBy`). The row stays in the DB and `@SQLRestriction` hides it.
+  Users of the company are kept and get `company_id = NULL` (`UserRepository.clearCompany`).
+  The company `name` stays unique across deleted rows too.
 
 ## Considered and Rejected
 - **`@Column(unique = true)` on `name`**: Functionally equivalent but inconsistent with

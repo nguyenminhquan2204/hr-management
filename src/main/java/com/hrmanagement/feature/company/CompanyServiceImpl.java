@@ -9,17 +9,22 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.hrmanagement.exception.DuplicateResourceException;
 import com.hrmanagement.exception.ResourceNotFoundException;
+import com.hrmanagement.security.SecurityUtil;
 import com.hrmanagement.feature.company.dto.CompanyResponse;
 import com.hrmanagement.feature.company.dto.CreateCompanyRequest;
 import com.hrmanagement.feature.company.dto.UpdateCompanyRequest;
+import com.hrmanagement.feature.user.UserRepository;
 
 @Service
 public class CompanyServiceImpl implements CompanyService {
 
     private final CompanyRepository companyRepository;
 
-    public CompanyServiceImpl(CompanyRepository companyRepository) {
+    private final UserRepository userRepository;
+
+    public CompanyServiceImpl(CompanyRepository companyRepository, UserRepository userRepository) {
         this.companyRepository = companyRepository;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -75,9 +80,11 @@ public class CompanyServiceImpl implements CompanyService {
     @Override
     @Transactional
     public void delete(Long id) {
-        if (!companyRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Company", "id", id);
-        }
-        companyRepository.deleteById(id);
+        Company entity = companyRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Company", "id", id));
+        // Soft delete: row stays in DB, hidden by @SQLRestriction, deleted_by comes from the caller
+        entity.softDelete(SecurityUtil.getCurrentUserId().orElse(null));
+        // Users are not deleted with the company: they just lose the company link
+        userRepository.clearCompany(id);
     }
 }

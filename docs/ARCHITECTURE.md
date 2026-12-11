@@ -153,8 +153,11 @@ Dependency rules:
 - No stack traces or SQL errors exposed to client
 
 ### Audit Fields
-- Every entity has: `createdAt`, `updatedAt` (managed by Hibernate)
-- Timestamps use `Instant` type
+- Business entities extend `BaseEntity`: `createdAt`, `updatedAt`, `createdBy`, `updatedBy`,
+  `deletedAt`, `deletedBy` (see `docs/DATABASE.md`, "Audit Columns")
+- Filled by Spring Data JPA auditing (`JpaAuditingConfig`); the auditor is the user id from the JWT `userId` claim (`SecurityUtil.getCurrentUserId()`, NULL when no user)
+- Delete is a soft delete: `deletedAt` is set and `@SQLRestriction` hides the row
+- Timestamps use `Instant` type; not applied to `refresh_tokens` and join tables
 
 ### DTO Strategy
 - Request/Response DTOs are Java Records

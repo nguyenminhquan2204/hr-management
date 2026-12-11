@@ -118,8 +118,7 @@ Indexes:
 | check_in_time | TIME | NULLABLE | |
 | check_out_time | TIME | NULLABLE | Needs check_in_time, not before it |
 | status | VARCHAR(20) | NOT NULL | Enum: PRESENT, LATE, ABSENT, ON_LEAVE |
-| created_at | TIMESTAMP | NULLABLE | Set by `@PrePersist` |
-| updated_at | TIMESTAMP | NULLABLE | Set by `@PreUpdate` |
+| (audit columns) | | | See "Audit Columns" below |
 
 Indexes:
 - `UNIQUE uk_attendances_user_date ON attendances(user_id, work_date)`: one record per user per day
@@ -170,6 +169,51 @@ Notes:
 
 ---
 
+## Audit Columns
+
+`users`, `companies`, `roles`, `permissions` and `attendances` extend `BaseEntity`
+(`com.hrmanagement.entity.BaseEntity`) and share these columns. Older `created_at` / `updated_at`
+definitions in the tables above now follow this section.
+
+| Column | Type | Constraints | Filled by |
+|--------|------|-------------|-----------|
+| created_at | DATETIME(6) | NULLABLE, not updatable | Spring Data auditing on insert |
+| updated_at | DATETIME(6) | NULLABLE | Spring Data auditing on insert and every update |
+| created_by | BIGINT | NULLABLE, not updatable | Caller's user id on insert |
+| updated_by | BIGINT | NULLABLE | Caller's user id on insert and every update |
+| deleted_at | DATETIME(6) | NULLABLE | `softDelete()`; NULL = row is live |
+| deleted_by | BIGINT | NULLABLE | `softDelete()` with the caller's user id |
+
+- `*_by` holds the id of the logged-in user, read from the JWT `userId` claim
+  (`SecurityUtil.getCurrentUserId()`). It is NULL when there is no user: seeder, public register,
+  scheduled jobs, and the check-in device (API key).
+- `*_by` is NOT a foreign key on purpose: users can be soft or hard deleted without touching old audit data.
+  To show a name, join `users` on the id.
+- Columns are nullable so `ddl-auto: update` can add them to tables that already have rows.
+  Existing rows keep NULL in the new columns.
+- `refresh_tokens` and the join tables (`user_role`, `permission_role`) are NOT audited.
+  `refresh_tokens` keeps `created_at` only and stays hard-deleted by the cleanup job.
+
+### Soft delete
+
+- `DELETE` endpoints do not remove the row. They set `deleted_at` / `deleted_by`.
+- Each entity has `@SQLRestriction("deleted_at IS NULL")`, so every JPA query, `count()` and
+  many-to-many collection hides deleted rows. Native SQL does not.
+- `@SQLDelete` is a safety net: a stray `repository.deleteById()` also becomes a soft delete
+  (without `deleted_by`, and `NOW(6)` uses the MySQL session time zone).
+- Side effects on delete:
+  - Company: users keep existing, their `company_id` is set to NULL.
+  - User: refresh tokens are revoked, attendance records are soft-deleted.
+  - Role / Permission: join table rows stay, but the deleted row is hidden from users / roles.
+- **Known limit:** unique keys (`users.email`, `companies.name`, `roles.name`,
+  `permissions(api_path, method)`, `attendances(user_id, work_date)`) still count deleted rows.
+  Re-using a deleted value fails with 409 (`DataIntegrityViolationException` handler).
+  MySQL has no partial unique index; fixing this needs a generated column or a rename on delete.
+- Tests must hard-delete test data with `TestDataFactory.deleteAllData()`, because
+  `repository.deleteAll()` is now a soft delete.
+
+---
+
 ## Relationships Summary
 
 | Relationship | Type | Owner Side | Join Config |
@@ -184,6 +228,7 @@ Notes:
 - All `@ManyToOne`: use `FetchType.LAZY`
 - All `@ManyToMany`: use `FetchType.LAZY`
 - Inverse side (`@ManyToMany(mappedBy = "...")`) must have `@JsonIgnore` to prevent infinite recursion
+- All "delete" below mean soft delete (see Audit Columns)
 - Deleting a User does NOT cascade delete the Company
 - Deleting a User DOES remove entries in `user_role` (cascade on join table)
 - Deleting a User SHOULD revoke all their refresh tokens (set `revoked = true`), not cascade delete

@@ -65,9 +65,8 @@ class UserControllerTest {
 
     @AfterEach
     void cleanup() {
-        userRepository.deleteAll();
+        testDataFactory.deleteAllData();
         testDataFactory.cleanup();
-        companyRepository.deleteAll();
     }
 
     // ========== POST /api/v1/users ==========

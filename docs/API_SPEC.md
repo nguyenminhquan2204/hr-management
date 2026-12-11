@@ -19,6 +19,10 @@ Production:  https://api.example.com/api/v1
 All endpoints require JWT in `Authorization: Bearer <accessToken>` header,
 except those marked as  **Public**. 🔑 = authenticated with the `X-API-Key` header instead of a JWT.
 
+**Delete is a soft delete.** `DELETE` endpoints keep the row and set `deletedAt` / `deletedBy`; the record
+then returns 404 and disappears from lists. Re-using a deleted unique value (email, company name, role name)
+returns 409. See `docs/DATABASE.md`, "Audit Columns".
+
 ---
 
 ## 1. Auth

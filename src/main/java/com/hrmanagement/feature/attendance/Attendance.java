@@ -10,15 +10,17 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
+
+import com.hrmanagement.entity.BaseEntity;
 
 import com.hrmanagement.feature.user.User;
 import com.hrmanagement.util.constant.AttendanceStatusEnum;
 
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
@@ -27,7 +29,9 @@ import java.time.LocalTime;
 @Table(name = "attendances", uniqueConstraints = {
         @UniqueConstraint(name = "uk_attendances_user_date", columnNames = { "user_id", "work_date" })
 })
-public class Attendance {
+@SQLDelete(sql = "UPDATE attendances SET deleted_at = NOW(6) WHERE id = ?")
+@SQLRestriction("deleted_at IS NULL")
+public class Attendance extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -48,22 +52,7 @@ public class Attendance {
     @Column(nullable = false, length = 20)
     private AttendanceStatusEnum status;
 
-    private Instant createdAt;
-
-    private Instant updatedAt;
-
     public Attendance() {
-    }
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = Instant.now();
-        updatedAt = Instant.now();
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = Instant.now();
     }
 
     public Long getId() {
@@ -112,13 +101,5 @@ public class Attendance {
 
     public void setStatus(AttendanceStatusEnum status) {
         this.status = status;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public Instant getUpdatedAt() {
-        return updatedAt;
     }
 }

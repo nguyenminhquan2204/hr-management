@@ -5,18 +5,21 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
-import java.time.Instant;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
+
+import com.hrmanagement.entity.BaseEntity;
 
 @Entity
 @Table(name = "companies", uniqueConstraints = {
         @UniqueConstraint(columnNames = { "name" })
 })
-public class Company {
+@SQLDelete(sql = "UPDATE companies SET deleted_at = NOW(6) WHERE id = ?")
+@SQLRestriction("deleted_at IS NULL")
+public class Company extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -34,22 +37,7 @@ public class Company {
     @Column(length = 500)
     private String logo;
 
-    private Instant createdAt;
-
-    private Instant updatedAt;
-
     public Company() {
-    }
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = Instant.now();
-        updatedAt = Instant.now();
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = Instant.now();
     }
 
     public Long getId() {
@@ -90,13 +78,5 @@ public class Company {
 
     public void setLogo(String logo) {
         this.logo = logo;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public Instant getUpdatedAt() {
-        return updatedAt;
     }
 }

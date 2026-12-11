@@ -28,6 +28,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.security.core.context.SecurityContextHolder;
+
+import com.hrmanagement.common.TestDataFactory;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -51,6 +55,12 @@ class UserServiceImplTest {
 
     @Mock
     private PasswordEncoder passwordEncoder;
+
+    @Mock
+    private com.hrmanagement.feature.attendance.AttendanceRepository attendanceRepository;
+
+    @Mock
+    private com.hrmanagement.feature.auth.RefreshTokenRepository refreshTokenRepository;
 
     @InjectMocks
     private UserServiceImpl userService;
@@ -256,19 +266,25 @@ class UserServiceImplTest {
     // ========== DELETE ==========
 
     @Test
-    @DisplayName("delete: existing id → calls deleteById")
-    void delete_existingId_callsDeleteById() {
-        when(userRepository.existsById(1L)).thenReturn(true);
+    @DisplayName("delete - success: soft-deletes the record and does not remove the row")
+    void delete_success_softDeletesRecord() {
+        TestDataFactory.actAsUser(42L);
+        User entity = new User();
+        when(userRepository.findById(1L)).thenReturn(java.util.Optional.of(entity));
 
         userService.delete(1L);
 
-        verify(userRepository).deleteById(1L);
+        SecurityContextHolder.clearContext();
+
+        assertThat(entity.isDeleted()).isTrue();
+        assertThat(entity.getDeletedBy()).isEqualTo(42L);
+        verify(userRepository, never()).deleteById(anyLong());
     }
 
     @Test
     @DisplayName("delete: non-existing id → throws ResourceNotFoundException")
     void delete_nonExistingId_throwsResourceNotFoundException() {
-        when(userRepository.existsById(999L)).thenReturn(false);
+        when(userRepository.findById(999L)).thenReturn(java.util.Optional.empty());
 
         assertThatThrownBy(() -> userService.delete(999L))
                 .isInstanceOf(ResourceNotFoundException.class)

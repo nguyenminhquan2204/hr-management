@@ -46,7 +46,7 @@ app:
         # Check-in after this time is marked LATE
         work-start-time: "09:00"
         # Shared secret for check-in / check-out (X-API-Key header). Empty = endpoints disabled.
-        api-key: ${ATTENDANCE_API_KEY:}
+        api-key: edit this
     seed-data: false
 
 springdoc:

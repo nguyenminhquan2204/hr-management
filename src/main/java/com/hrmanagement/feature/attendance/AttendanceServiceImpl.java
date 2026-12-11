@@ -12,6 +12,7 @@ import com.hrmanagement.dto.ResultPaginationDTO;
 import com.hrmanagement.exception.DuplicateResourceException;
 import com.hrmanagement.exception.InvalidRequestException;
 import com.hrmanagement.exception.ResourceNotFoundException;
+import com.hrmanagement.security.SecurityUtil;
 import com.hrmanagement.feature.attendance.dto.AttendanceResponse;
 import com.hrmanagement.feature.attendance.dto.CreateAttendanceRequest;
 import com.hrmanagement.feature.attendance.dto.UpdateAttendanceRequest;
@@ -99,10 +100,10 @@ public class AttendanceServiceImpl implements AttendanceService {
     @Override
     @Transactional
     public void delete(Long id) {
-        if (!attendanceRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Attendance", "id", id);
-        }
-        attendanceRepository.deleteById(id);
+        Attendance entity = attendanceRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Attendance", "id", id));
+        // Soft delete: row stays in DB, hidden by @SQLRestriction, deleted_by comes from the caller
+        entity.softDelete(SecurityUtil.getCurrentUserId().orElse(null));
     }
 
     @Override

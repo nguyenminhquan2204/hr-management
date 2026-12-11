@@ -3,6 +3,10 @@ package com.hrmanagement.common;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,13 +29,16 @@ public class TestDataFactory {
     private final PermissionRepository permissionRepository;
     private final RoleRepository roleRepository;
     private final PermissionAuthorizationManager permissionAuthorizationManager;
+    private final JdbcTemplate jdbcTemplate;
 
     private static final String TEST_ROLE_NAME = "TEST_ROLE";
 
     public TestDataFactory(
             PermissionRepository permissionRepository,
             RoleRepository roleRepository,
-            PermissionAuthorizationManager permissionAuthorizationManager) {
+            PermissionAuthorizationManager permissionAuthorizationManager,
+            JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
         this.permissionRepository = permissionRepository;
         this.roleRepository = roleRepository;
         this.permissionAuthorizationManager = permissionAuthorizationManager;
@@ -49,12 +56,19 @@ public class TestDataFactory {
     public void seedPermissions(String module, String apiPath, String... methods) {
         List<Permission> permissions = new ArrayList<>();
         for (String method : methods) {
-            Permission perm = new Permission();
-            perm.setName(module + "_" + method);
-            perm.setApiPath(apiPath);
-            perm.setMethod(method);
-            perm.setModule(module);
-            permissions.add(permissionRepository.save(perm));
+            // PermissionSynchronizer may already have inserted this (path, method) at startup: reuse it
+            Permission perm = permissionRepository.findAll().stream()
+                    .filter(p -> apiPath.equals(p.getApiPath()) && method.equals(p.getMethod()))
+                    .findFirst()
+                    .orElseGet(() -> {
+                        Permission created = new Permission();
+                        created.setName(module + "_" + method);
+                        created.setApiPath(apiPath);
+                        created.setMethod(method);
+                        created.setModule(module);
+                        return permissionRepository.save(created);
+                    });
+            permissions.add(perm);
         }
 
         Role role = roleRepository.findByName(TEST_ROLE_NAME).orElseGet(() -> {
@@ -100,12 +114,36 @@ public class TestDataFactory {
     }
 
     /**
+     * Sets the SecurityContext as a logged-in user with this id (JWT "userId" claim), for service
+     * and unit tests that call services directly. Clear it with SecurityContextHolder.clearContext().
+     */
+    public static void actAsUser(long userId) {
+        Jwt jwt = Jwt.withTokenValue("test-token")
+                .header("alg", "none")
+                .subject("user" + userId + "@example.com")
+                .claim("userId", userId)
+                .build();
+        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));
+    }
+
+    /**
      * Cleans up all test data. Call in @AfterEach.
      * Roles must be deleted first (FK to permission via join table).
      */
     public void cleanup() {
-        roleRepository.deleteAll();
-        permissionRepository.deleteAll();
+        deleteAllData();
         permissionAuthorizationManager.loadCache();
+    }
+
+    /**
+     * Hard-deletes every row of every table, in FK-safe order.
+     * Repository deleteAll() cannot be used: entities are soft-deleted, so rows would stay
+     * and break unique keys in the next test.
+     */
+    public void deleteAllData() {
+        for (String table : List.of("refresh_tokens", "attendances", "user_role",
+                "permission_role", "users", "roles", "permissions", "companies")) {
+            jdbcTemplate.execute("DELETE FROM " + table);
+        }
     }
 }

@@ -75,8 +75,7 @@ class AuthControllerTest {
 
     @AfterEach
     void cleanUp() {
-        refreshTokenRepository.deleteAll();
-        userRepository.deleteAll();
+        testDataFactory.deleteAllData();
         testDataFactory.cleanup();
     }
 

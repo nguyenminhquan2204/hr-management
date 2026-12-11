@@ -54,7 +54,7 @@ class PermissionControllerTest {
         // cleanup() deletes roles (+ join table) first, then seeded permissions
         // Then delete any permissions created by tests (if they remain)
         testDataFactory.cleanup();
-        permissionRepository.deleteAll();
+        testDataFactory.deleteAllData();
     }
 
     // ========== POST /api/v1/permissions ==========
