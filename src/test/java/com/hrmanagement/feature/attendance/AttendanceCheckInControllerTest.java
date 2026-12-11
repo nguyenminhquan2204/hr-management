@@ -82,13 +82,38 @@ class AttendanceCheckInControllerTest {
     }
 
     @Test
-    @DisplayName("POST /check-in - 409: second check-in on the same day")
-    void checkIn_twice_returns409() throws Exception {
+    @DisplayName("POST /check-in - 200: repeated check-in updates the same record")
+    void checkIn_twice_returns200() throws Exception {
         mockMvc.perform(call(CHECK_IN, KEY, EMAIL)).andExpect(status().isOk());
 
         mockMvc.perform(call(CHECK_IN, KEY, EMAIL))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.statusCode", is(409)));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.checkInTime", notNullValue()));
+        org.assertj.core.api.Assertions.assertThat(attendanceRepository.count()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("POST /check-in - 200: check-in again after the record was soft-deleted")
+    void checkIn_afterSoftDelete_returns200() throws Exception {
+        mockMvc.perform(call(CHECK_IN, KEY, EMAIL)).andExpect(status().isOk());
+        Attendance first = attendanceRepository.findAll().get(0);
+        attendanceRepository.deleteById(first.getId());
+        org.assertj.core.api.Assertions.assertThat(attendanceRepository.count()).isZero();
+
+        mockMvc.perform(call(CHECK_IN, KEY, EMAIL))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.checkInTime", notNullValue()))
+                .andExpect(jsonPath("$.data.checkOutTime").doesNotExist());
+        org.assertj.core.api.Assertions.assertThat(attendanceRepository.count()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("POST /check-out - 200: repeated check-out updates the time")
+    void checkOut_twice_returns200() throws Exception {
+        mockMvc.perform(call(CHECK_IN, KEY, EMAIL)).andExpect(status().isOk());
+        mockMvc.perform(call(CHECK_OUT, KEY, EMAIL)).andExpect(status().isOk());
+
+        mockMvc.perform(call(CHECK_OUT, KEY, EMAIL)).andExpect(status().isOk());
     }
 
     @Test

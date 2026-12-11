@@ -8,7 +8,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.hrmanagement.config.AttendanceProperties;
-import com.hrmanagement.exception.DuplicateResourceException;
 import com.hrmanagement.exception.InvalidRequestException;
 import com.hrmanagement.exception.ResourceNotFoundException;
 import com.hrmanagement.feature.attendance.dto.AttendanceResponse;
@@ -102,15 +101,18 @@ class AttendanceCheckInServiceTest {
     }
 
     @Test
-    @DisplayName("checkIn - already checked in today: throws DuplicateResourceException")
-    void checkIn_alreadyCheckedIn_throwsDuplicate() {
+    @DisplayName("checkIn - repeated: overwrites check-in time and clears check-out")
+    void checkIn_repeated_overwritesTimes() {
+        setClock("2026-03-02T10:00:00Z");
+        Attendance existing = record(LocalTime.of(8, 0), LocalTime.of(9, 30), AttendanceStatusEnum.PRESENT);
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
-        when(attendanceRepository.findByUserIdAndWorkDate(1L, TODAY)).thenReturn(
-                Optional.of(record(LocalTime.of(8, 0), null, AttendanceStatusEnum.PRESENT)));
+        when(attendanceRepository.findByUserIdAndWorkDate(1L, TODAY)).thenReturn(Optional.of(existing));
+        when(attendanceRepository.save(existing)).thenReturn(existing);
 
-        assertThatThrownBy(() -> service.checkIn(EMAIL))
-                .isInstanceOf(DuplicateResourceException.class);
-        verify(attendanceRepository, never()).save(any());
+        AttendanceResponse response = service.checkIn(EMAIL);
+
+        assertThat(response.checkInTime()).isEqualTo(LocalTime.of(10, 0));
+        assertThat(response.checkOutTime()).isNull();
     }
 
     @Test
@@ -171,15 +173,17 @@ class AttendanceCheckInServiceTest {
     }
 
     @Test
-    @DisplayName("checkOut - already checked out: throws InvalidRequestException")
-    void checkOut_alreadyCheckedOut_throwsInvalidRequest() {
+    @DisplayName("checkOut - repeated: overwrites check-out time")
+    void checkOut_repeated_overwritesCheckOut() {
+        setClock("2026-03-02T18:00:00Z");
+        Attendance existing = record(LocalTime.of(8, 0), LocalTime.of(17, 0), AttendanceStatusEnum.PRESENT);
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
-        when(attendanceRepository.findByUserIdAndWorkDate(1L, TODAY)).thenReturn(Optional.of(
-                record(LocalTime.of(8, 0), LocalTime.of(17, 0), AttendanceStatusEnum.PRESENT)));
+        when(attendanceRepository.findByUserIdAndWorkDate(1L, TODAY)).thenReturn(Optional.of(existing));
+        when(attendanceRepository.save(existing)).thenReturn(existing);
 
-        assertThatThrownBy(() -> service.checkOut(EMAIL))
-                .isInstanceOf(InvalidRequestException.class);
-        verify(attendanceRepository, never()).save(any());
+        AttendanceResponse response = service.checkOut(EMAIL);
+
+        assertThat(response.checkOutTime()).isEqualTo(LocalTime.of(18, 0));
     }
 
     // ========== helpers ==========

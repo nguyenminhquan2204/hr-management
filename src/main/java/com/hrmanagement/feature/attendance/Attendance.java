@@ -11,7 +11,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
@@ -26,9 +25,9 @@ import java.time.LocalTime;
 
 /** One attendance record per user per day. */
 @Entity
-@Table(name = "attendances", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_attendances_user_date", columnNames = { "user_id", "work_date" })
-})
+// Uniqueness (one ACTIVE record per user per day) is a MySQL functional unique index that ignores
+// soft-deleted rows. Hibernate cannot declare it, so it is created by SQL: see docs/DATABASE.md.
+@Table(name = "attendances")
 @SQLDelete(sql = "UPDATE attendances SET deleted_at = NOW(6) WHERE id = ?")
 @SQLRestriction("deleted_at IS NULL")
 public class Attendance extends BaseEntity {

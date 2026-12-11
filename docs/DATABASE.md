@@ -121,7 +121,16 @@ Indexes:
 | (audit columns) | | | See "Audit Columns" below |
 
 Indexes:
-- `UNIQUE uk_attendances_user_date ON attendances(user_id, work_date)`: one record per user per day
+- `UNIQUE uk_attendances_user_date_active ON attendances(user_id, work_date, (IF(deleted_at IS NULL, 1, NULL)))`:
+  one ACTIVE record per user per day. This is a MySQL 8.0.13+ functional index (the closest thing to a
+  partial index): the expression is NULL for soft-deleted rows, and NULLs never collide, so a deleted row
+  does not block a new record. Not declared in the entity (Hibernate cannot), apply by hand on every DB:
+  ```sql
+  CREATE INDEX idx_attendances_user_id ON attendances (user_id);  -- keeps the user_id FK indexed
+  ALTER TABLE attendances DROP INDEX uk_attendances_user_date;
+  CREATE UNIQUE INDEX uk_attendances_user_date_active
+      ON attendances (user_id, work_date, (IF(deleted_at IS NULL, 1, NULL)));
+  ```
 
 ### user_role (Join Table)
 
@@ -206,7 +215,7 @@ definitions in the tables above now follow this section.
   - User: refresh tokens are revoked, attendance records are soft-deleted.
   - Role / Permission: join table rows stay, but the deleted row is hidden from users / roles.
 - **Known limit:** unique keys (`users.email`, `companies.name`, `roles.name`,
-  `permissions(api_path, method)`, `attendances(user_id, work_date)`) still count deleted rows.
+  `permissions(api_path, method)`, `attendances` is fixed with a generated column) still count deleted rows.
   Re-using a deleted value fails with 409 (`DataIntegrityViolationException` handler).
   MySQL has no partial unique index; fixing this needs a generated column or a rename on delete.
 - Tests must hard-delete test data with `TestDataFactory.deleteAllData()`, because
