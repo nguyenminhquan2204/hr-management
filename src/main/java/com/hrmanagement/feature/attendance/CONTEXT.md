@@ -6,9 +6,10 @@ Daily attendance records. Standard CRUD for HR/Admin. Endpoints: `/api/v1/attend
 - One record per user per day: unique `(user_id, work_date)`. Duplicate create returns 409.
 - `userId` and `workDate` are set on create only. Update changes times and status.
 - `checkOutTime` requires `checkInTime` and must not be before it (`InvalidRequestException`, 400).
-- Status is derived when the request sends none: no check-in = `ABSENT`,
+- Status is derived from `checkInTime` (`applyTimesAndStatus`): no check-in = `ABSENT`,
   after `app.attendance.work-start-time` (default 09:00) = `LATE`, else `PRESENT`.
-  An explicit status always wins (for example `ON_LEAVE`).
+  Only `ON_LEAVE` is kept from the request. An explicit `PRESENT` / `LATE` / `ABSENT` is ignored (re-derived).
+- Delete is a soft delete (`softDelete`). Deleting a user soft deletes their attendances.
 - Times are `LocalDate` / `LocalTime` (no time zone). Server local time is assumed.
 
 ## Check-in / check-out
@@ -16,7 +17,7 @@ Daily attendance records. Standard CRUD for HR/Admin. Endpoints: `/api/v1/attend
 - Auth: `security/ApiKeyAuthenticationFilter` (constant-time compare, fails closed when no key is set).
   It only handles these two POST paths and grants authority `ROLE_ATTENDANCE_DEVICE`;
   `SecurityConfig` requires that authority for them. The key cannot open any other endpoint.
-- Key: `app.attendance.api-key` from env `ATTENDANCE_API_KEY`. Empty = endpoints disabled (always 401).
+- Key: `app.attendance.api-key` (app config, default empty; the repo defines no environment variable for it). Empty = endpoints disabled (always 401).
 - Date and time come from the injected `Clock` (`config/ClockConfig`), so tests can fix the time.
 - Check-in fills an existing no-check-in record (for example HR-created `ABSENT`); rejects a second
   check-in (409) and `ON_LEAVE` days (400). Check-out needs today's check-in and rejects a second check-out (400).
@@ -35,4 +36,5 @@ MANAGER: view only. USER: none. Check-in/out do not use RBAC (API key).
 
 ## Not built yet
 - Filters (user, date range, status) with JPA Specification (ADR-004)
+- Honoring an explicit `PRESENT` / `LATE` / `ABSENT` from HR (needs a decision)
 - Update of `workDate` or `userId`
