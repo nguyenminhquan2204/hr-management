@@ -1,6 +1,8 @@
 package com.hrmanagement.config;
 
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.Optional;
 
 import org.slf4j.Logger;
@@ -15,9 +17,10 @@ import com.hrmanagement.feature.role.RoleRepository;
 import com.hrmanagement.security.PermissionAuthorizationManager;
 
 /**
- * Adds permissions from PermissionCatalog that are missing in an existing DB
- * and grants them to the default roles. Safe to run on every startup.
+ * Makes the DB match PermissionCatalog: removes permissions that are no longer in it,
+ * adds missing ones and grants them to the default roles. Safe to run on every startup.
  * Only NEW permissions are granted, so manual role changes made by admins are kept.
+ * WARNING: permissions created by hand through the API are not in the catalog and get removed.
  */
 @Component
 public class PermissionSynchronizer {
@@ -38,6 +41,8 @@ public class PermissionSynchronizer {
 
     @Transactional
     public void sync() {
+        prune();
+
         List<Permission> created = PermissionCatalog.ENTRIES.stream()
                 .filter(e -> !permissionRepository.existsByApiPathAndMethod(e.apiPath(), e.method()))
                 .map(this::toPermission)
@@ -51,6 +56,31 @@ public class PermissionSynchronizer {
 
         // Always reload: the cache is built before the seeder runs
         authorizationManager.loadCache();
+    }
+
+    /**
+     * Removes permissions that are no longer in PermissionCatalog (catalog is the source of truth).
+     * Also unlinks them from all roles. Runs before adding, so it never touches new entries.
+     */
+    private void prune() {
+        Set<String> keep = PermissionCatalog.ENTRIES.stream()
+                .map(e -> key(e.apiPath(), e.method()))
+                .collect(Collectors.toSet());
+
+        List<Long> staleIds = permissionRepository.findAll().stream()
+                .filter(p -> !keep.contains(key(p.getApiPath(), p.getMethod())))
+                .map(Permission::getId)
+                .toList();
+
+        if (!staleIds.isEmpty()) {
+            permissionRepository.deleteRoleLinksByPermissionIds(staleIds);
+            permissionRepository.hardDeleteByIds(staleIds);
+            log.info(">>> Removed {} permissions not in catalog", staleIds.size());
+        }
+    }
+
+    private static String key(String apiPath, String method) {
+        return method + " " + apiPath;
     }
 
     private Permission toPermission(PermissionCatalog.Entry entry) {
