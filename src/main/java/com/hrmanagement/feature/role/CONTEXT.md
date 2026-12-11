@@ -9,8 +9,9 @@ Role phải tồn tại trước khi User có thể được phân quyền (Phas
 ## Technical Decisions
 
 - **Role owns the ManyToMany**: Role có `@JoinTable` trên join table `permission_role`.
-  Khi xóa Role, JPA tự động xóa các row trong `permission_role` (không cần cascade).
-  Permission không bị xóa theo (không có `CascadeType`).
+  Xóa Role là soft delete (`softDelete`): các row trong `permission_role` và `user_role` vẫn còn,
+  `@SQLRestriction` chỉ ẩn Role đã xóa. Permission không bị xóa theo (không có `CascadeType`).
+  Tên Role vẫn bị tính unique trên cả row đã xóa (tạo lại tên cũ trả 409).
 
 - **Không thêm inverse side vào Permission.java**: Tránh circular reference trong JSON
   serialization và bảo vệ các test Permission đang pass. Quan hệ có thể navigate
@@ -23,7 +24,7 @@ Role phải tồn tại trước khi User có thể được phân quyền (Phas
 - **`resolvePermissions()` private helper**:
   1. Dedup input bằng `.distinct()` để tránh false size-mismatch khi client gửi duplicate IDs
   2. Dùng `findAllById(uniqueIds)` — một query `IN (...)` thay vì N+1 `findById`
-  3. So sánh size: nếu thiếu → tìm ID đầu tiên không có trong kết quả → throw `ResourceNotFoundException("Quyền hạn", ...)`
+  3. So sánh size: nếu thiếu → tìm ID đầu tiên không có trong kết quả → throw `ResourceNotFoundException("Permission", ...)` (404)
   4. Empty list OK — tạo Role không có Permission là hợp lệ
 
 - **PUT thay thế toàn bộ permissions**: `role.setPermissions(newList)` replace, không merge.
@@ -48,9 +49,11 @@ Không dùng `repository.deleteAll()`: entity dùng soft delete nên hàng vẫn
 và làm vỡ unique key ở test kế tiếp.
 
 ## Known Limitations
-- ⚠️ Không có sorting trên GET list — trả về theo thứ tự DB insertion trong page.
-  Sẽ thêm sorting global ở Phase 8 polish.
-- ⚠️ Integration tests yêu cầu MySQL trên localhost:3306/hr_management.
+- ⚠️ GET list không có sort mặc định (client có thể truyền `sort=field,asc`).
+- ⚠️ Sửa permission của Role qua API không nạp lại cache RBAC (`PermissionAuthorizationManager.loadCache()`
+  chỉ chạy lúc khởi động và trong `PermissionSynchronizer`). Cần restart để có hiệu lực.
+- ⚠️ `permissionIds` bắt buộc (`@NotNull`), danh sách rỗng được chấp nhận.
+- ⚠️ Integration tests yêu cầu MySQL cấu hình trong `application-test.yml` (profile `test`, local `hr_management_test`).
   CI phải provision MySQL container.
 
 ## Refactor Log

@@ -12,112 +12,108 @@
 │  companies   │       │      users       │       │    roles     │
 ├──────────────┤       ├──────────────────┤       ├──────────────┤
 │ id (PK)      │       │ id (PK)          │       │ id (PK)      │
-│ name         │◄──────│ company_id (FK)  │       │ name         │
+│ name (UNIQ)  │◄──────│ company_id (FK)  │       │ name (UNIQ)  │
 │ description  │  1:N  │ name             │       │ description  │
-│ address      │       │ email (UNIQUE)   │  N:M  │ created_at   │
-│ logo         │       │ password         │◄─────►│ updated_at   │
-│ created_at   │       │ age              │       └──────┬───────┘
-│ updated_at   │       │ address          │              │
-└──────────────┘       │ gender           │              │ N:M
-                       │ avatar           │              │
-                       │ created_at       │       ┌──────┴───────┐
-                       │ updated_at       │       │ permissions  │
-                       └────────┬─────────┘       ├──────────────┤
-                                │                 │ id (PK)      │
-                                │ 1:N             │ name         │
-                                │                 │ api_path     │
-                       ┌────────┴─────────┐       │ method       │
-                       │ refresh_tokens   │       │ module       │
-                       ├──────────────────┤       │ created_at   │
-                       │ id (PK)          │       │ updated_at   │
-                       │ token (UNIQUE)   │       └──────────────┘
-                       │ user_id (FK)     │
-                       │ expires_at       │       ┌────────────┐
-                       │ revoked          │       │ user_role  │
-                       │ device_info      │       ├────────────┤
-                       │ ip_address       │       │ user_id    │
-                       │ created_at       │       │ role_id    │
-                       └──────────────────┘       └────────────┘
-
-                                                  ┌─────────────────┐
-                                                  │ permission_role  │
-                                                  ├─────────────────┤
-                                                  │ permission_id   │
-                                                  │ role_id         │
-                                                  └─────────────────┘
+│ address      │       │ email (UNIQUE)   │  N:M  │ + audit cols │
+│ logo         │       │ password         │◄─────►└──────┬───────┘
+│ + audit cols │       │ age              │              │
+└──────────────┘       │ address          │              │ N:M
+                       │ gender           │       ┌──────┴───────┐
+                       │ avatar           │       │ permissions  │
+                       │ + audit cols     │       ├──────────────┤
+                       └───┬──────────┬───┘       │ id (PK)      │
+                           │ 1:N      │ 1:N       │ name         │
+          ┌────────────────┴───┐  ┌───┴────────┐  │ api_path     │
+          │  refresh_tokens    │  │attendances │  │ method       │
+          ├────────────────────┤  ├────────────┤  │ module       │
+          │ id (PK)            │  │ id (PK)    │  │ + audit cols │
+          │ token (UNIQUE)     │  │ user_id(FK)│  │ UNIQUE(api_  │
+          │ user_id (FK)       │  │ work_date  │  │  path,method)│
+          │ expires_at         │  │ check_in_  │  └──────────────┘
+          │ revoked            │  │  time      │
+          │ device_info        │  │ check_out_ │  ┌────────────┐  ┌─────────────────┐
+          │ ip_address         │  │  time      │  │ user_role  │  │ permission_role │
+          │ created_at         │  │ status     │  ├────────────┤  ├─────────────────┤
+          └────────────────────┘  │ + audit    │  │ user_id    │  │ permission_id   │
+                                  │ UNIQUE(user│  │ role_id    │  │ role_id         │
+                                  │ ,work_date)│  └────────────┘  └─────────────────┘
+                                  └────────────┘
 ```
+
+`+ audit cols` = created_at/by, updated_at/by, deleted_at/by (see "Audit Columns").
 
 ---
 
 ## Tables
+
+> `created_at` / `updated_at` in the tables below are replaced by the shared audit columns
+> (see "Audit Columns") for users, companies, roles, permissions and attendances.
 
 ### users
 
 | Column | Type | Constraints | Description |
 |--------|------|-------------|-------------|
 | id | BIGINT | PK, AUTO_INCREMENT | |
-| name | VARCHAR(100) | NOT NULL | Full name |
+| name | VARCHAR(255) | NULLABLE (validated in DTO) | Full name |
 | email | VARCHAR(255) | NOT NULL, UNIQUE | Login email |
-| password | VARCHAR(255) | NOT NULL | BCrypt hash |
+| password | VARCHAR(255) | NULLABLE (validated in DTO) | BCrypt hash |
 | age | INT | NULLABLE | |
 | address | VARCHAR(255) | NULLABLE | |
-| gender | VARCHAR(20) | NULLABLE | Enum: MALE, FEMALE, OTHER |
+| gender | VARCHAR(255) | NULLABLE | `@Enumerated(STRING)`: MALE, FEMALE, OTHER (no `length` set) |
 | avatar | VARCHAR(255) | NULLABLE | Avatar image path/URL |
 | company_id | BIGINT | FK → companies(id), NULLABLE | Employee's company |
-| created_at | TIMESTAMP | NOT NULL, DEFAULT CURRENT_TIMESTAMP | |
-| updated_at | TIMESTAMP | NULLABLE, ON UPDATE CURRENT_TIMESTAMP | |
+| (audit columns) | | | See "Audit Columns" below |
 
 Indexes:
-- `UNIQUE INDEX idx_users_email ON users(email)`
-- `INDEX idx_users_company ON users(company_id)`
+- `UNIQUE` on `email` (from `@Column(unique = true)`)
+- The FK on `company_id` gets an index from MySQL automatically. No other explicit indexes are declared in the entity.
+
+Column sizes come from JPA defaults (VARCHAR(255)) unless the entity sets `length`.
 
 ### companies
 
 | Column | Type | Constraints | Description |
 |--------|------|-------------|-------------|
 | id | BIGINT | PK, AUTO_INCREMENT | |
-| name | VARCHAR(255) | NOT NULL | Company name |
+| name | VARCHAR(255) | NOT NULL, UNIQUE | Company name |
 | description | TEXT | NULLABLE | |
-| address | VARCHAR(255) | NULLABLE | |
-| logo | VARCHAR(255) | NULLABLE | Logo image path/URL |
-| created_at | TIMESTAMP | NOT NULL, DEFAULT CURRENT_TIMESTAMP | |
-| updated_at | TIMESTAMP | NULLABLE, ON UPDATE CURRENT_TIMESTAMP | |
+| address | VARCHAR(500) | NULLABLE | |
+| logo | VARCHAR(500) | NULLABLE | Logo file name (see POST /files) |
+| (audit columns) | | | See "Audit Columns" below |
 
 ### roles
 
 | Column | Type | Constraints | Description |
 |--------|------|-------------|-------------|
 | id | BIGINT | PK, AUTO_INCREMENT | |
-| name | VARCHAR(100) | NOT NULL | e.g. ADMIN, HR, USER, MANAGER |
+| name | VARCHAR(100) | NOT NULL, UNIQUE | e.g. SUPER_ADMIN, HR, MANAGER, USER |
 | description | VARCHAR(255) | NULLABLE | |
-| created_at | TIMESTAMP | NOT NULL, DEFAULT CURRENT_TIMESTAMP | |
-| updated_at | TIMESTAMP | NULLABLE, ON UPDATE CURRENT_TIMESTAMP | |
+| (audit columns) | | | See "Audit Columns" below |
 
 ### permissions
 
 | Column | Type | Constraints | Description |
 |--------|------|-------------|-------------|
 | id | BIGINT | PK, AUTO_INCREMENT | |
-| name | VARCHAR(100) | NOT NULL | e.g. CREATE_USER, DELETE_USER, VIEW_REPORT |
-| api_path | VARCHAR(255) | NOT NULL | e.g. /api/v1/users |
-| method | VARCHAR(10) | NOT NULL | GET, POST, PUT, DELETE |
-| module | VARCHAR(100) | NOT NULL | e.g. USER, COMPANY, ROLE |
-| created_at | TIMESTAMP | NOT NULL, DEFAULT CURRENT_TIMESTAMP | |
-| updated_at | TIMESTAMP | NULLABLE, ON UPDATE CURRENT_TIMESTAMP | |
+| name | VARCHAR(255) | NULLABLE (validated in DTO) | e.g. CREATE_USER, DELETE_USER |
+| api_path | VARCHAR(255) | NULLABLE (validated in DTO) | e.g. /api/v1/users, `/api/v1/users/{id}` |
+| method | VARCHAR(255) | NULLABLE (validated in DTO) | GET, POST, PUT, DELETE |
+| module | VARCHAR(255) | NULLABLE (validated in DTO) | e.g. USER, COMPANY, ROLE |
+| (audit columns) | | | See "Audit Columns" below |
 
 Indexes:
-- `UNIQUE INDEX idx_permissions_path_method ON permissions(api_path, method)`
+- `UNIQUE (api_path, method)`
 
 ### attendances
 
 | Column | Type | Constraints | Description |
 |--------|------|-------------|-------------|
 | id | BIGINT | PK, AUTO_INCREMENT | |
-| user_id | BIGINT | FK → users(id), NOT NULL | Employee |
+| user_id | BIGINT | FK → users(id), NOT NULL | Employee (lazy ManyToOne) |
 | work_date | DATE | NOT NULL | Day of work |
-| check_in_time | TIME | NULLABLE | |
+| check_in_time | TIME | NULLABLE | Server clock for check-in endpoint, or set by HR |
 | check_out_time | TIME | NULLABLE | Needs check_in_time, not before it |
-| status | VARCHAR(20) | NOT NULL | Enum: PRESENT, LATE, ABSENT, ON_LEAVE |
+| status | VARCHAR(20) | NOT NULL | `@Enumerated(STRING)`: PRESENT, LATE, ABSENT, ON_LEAVE |
 | (audit columns) | | | See "Audit Columns" below |
 
 Indexes:
@@ -139,8 +135,8 @@ Indexes:
 | user_id | BIGINT | FK → users(id), NOT NULL | |
 | role_id | BIGINT | FK → roles(id), NOT NULL | |
 
-- Composite PK: `(user_id, role_id)`
-- ON DELETE CASCADE for both FKs
+- `User.roles` is a `List`, so Hibernate maps it as a bag: no primary key or unique key is declared on this table (not verified on a real DB).
+- No `ON DELETE CASCADE` in the schema. Delete is soft, so rows stay.
 
 ### permission_role (Join Table)
 
@@ -149,32 +145,31 @@ Indexes:
 | permission_id | BIGINT | FK → permissions(id), NOT NULL | |
 | role_id | BIGINT | FK → roles(id), NOT NULL | |
 
-- Composite PK: `(permission_id, role_id)`
-- ON DELETE CASCADE for both FKs
+- `Role.permissions` is a `List`, so Hibernate maps it as a bag: no primary key or unique key is declared on this table (not verified on a real DB).
+- No `ON DELETE CASCADE` in the schema. Delete is soft, so rows stay.
 
 ### refresh_tokens
 
 | Column | Type | Constraints | Description |
 |--------|------|-------------|-------------|
 | id | BIGINT | PK, AUTO_INCREMENT | |
-| token | VARCHAR(512) | NOT NULL, UNIQUE | JWT refresh token (or hash of it) |
+| token | VARCHAR(512) | NOT NULL, UNIQUE | SHA-256 hex digest (64 chars) of the refresh JWT |
 | user_id | BIGINT | FK → users(id), NOT NULL | Token owner |
-| expires_at | TIMESTAMP | NOT NULL | When this token expires |
-| revoked | BOOLEAN | NOT NULL, DEFAULT false | true = invalidated (logout/rotation) |
+| expires_at | DATETIME(6) | NOT NULL | When this token expires (`Instant`) |
+| revoked | BIT / BOOLEAN | NOT NULL | true = invalidated (logout, rotation, user delete). No DB default, Java default is false |
 | device_info | VARCHAR(255) | NULLABLE | e.g. "Chrome 120 on Windows 11", "iPhone 15 Pro" |
 | ip_address | VARCHAR(45) | NULLABLE | IPv4 or IPv6 (max 45 chars) |
-| created_at | TIMESTAMP | NOT NULL, DEFAULT CURRENT_TIMESTAMP | |
+| created_at | DATETIME(6) | NULLABLE | Set by `@PrePersist` in `RefreshToken` (not by auditing) |
 
 Indexes:
-- `UNIQUE INDEX idx_refresh_tokens_token ON refresh_tokens(token)`
-- `INDEX idx_refresh_tokens_user ON refresh_tokens(user_id)`
-- `INDEX idx_refresh_tokens_expires ON refresh_tokens(expires_at)` — for cleanup job
+- `UNIQUE` on `token` (from `@Column(unique = true)`). The entity declares no other index; MySQL indexes the `user_id` FK automatically.
+  There is no index on `expires_at`, so the cleanup `DELETE` scans the table.
 
 Notes:
-- `token` column: store hash (SHA-256) of the JWT, not raw JWT — if DB is compromised, attacker cannot reuse tokens
+- `token` column: stores the SHA-256 hash of the JWT (`AuthServiceImpl.hashToken`), never the raw JWT
 - `ip_address` VARCHAR(45): supports both IPv4 ("192.168.1.1") and IPv6 ("2001:0db8:85a3:0000:0000:8a2e:0370:7334")
 - `device_info`: parsed from `User-Agent` header — best effort, not security-critical
-- Cleanup: scheduled job should DELETE rows where `expires_at < NOW()` to prevent table bloat
+- Cleanup: `ScheduledTasks.cleanupExpiredRefreshTokens` deletes rows where `expires_at < now`, but `@Scheduled` is commented out (see Migration Notes)
 
 ---
 
@@ -230,19 +225,19 @@ definitions in the tables above now follow this section.
 | User → Company | ManyToOne | User | `@JoinColumn(name = "company_id")` |
 | User ↔ Role | ManyToMany | User | `@JoinTable(name = "user_role")` |
 | Role ↔ Permission | ManyToMany | Role | `@JoinTable(name = "permission_role")` |
-| User → RefreshToken | OneToMany | RefreshToken | `@JoinColumn(name = "user_id")` |
-| Attendance → User | ManyToOne | Attendance | `@JoinColumn(name = "user_id")` |
+| RefreshToken → User | ManyToOne | RefreshToken | `@JoinColumn(name = "user_id", nullable = false)` (`User.refreshTokens` is the inverse `OneToMany`) |
+| Attendance → User | ManyToOne | Attendance | `@JoinColumn(name = "user_id", nullable = false)`, `optional = false` |
 
 ### JPA Mapping Notes
-- All `@ManyToOne`: use `FetchType.LAZY`
-- All `@ManyToMany`: use `FetchType.LAZY`
-- Inverse side (`@ManyToMany(mappedBy = "...")`) must have `@JsonIgnore` to prevent infinite recursion
+- All `@ManyToOne` and `@ManyToMany`: `FetchType.LAZY`
+- Relations are one-directional, except `User.refreshTokens` (inverse `OneToMany`, `@JsonIgnore`). `Company`, `Role` and `Permission` have no inverse collection.
+- No cascade on any relation
 - All "delete" below mean soft delete (see Audit Columns)
-- Deleting a User does NOT cascade delete the Company
-- Deleting a User DOES remove entries in `user_role` (cascade on join table)
-- Deleting a User SHOULD revoke all their refresh tokens (set `revoked = true`), not cascade delete
-- Deleting a Role DOES remove entries in `permission_role` and `user_role`
-- RefreshToken: never cascade delete from User — revoke instead (audit trail)
+- Deleting a User does NOT delete the Company
+- Deleting a User revokes all their refresh tokens (`revoked = true`) and soft deletes their attendances. `user_role` rows stay.
+- Deleting a Role or Permission keeps the `user_role` / `permission_role` rows. `@SQLRestriction` hides the deleted row from the other side.
+- Deleting a Company sets `users.company_id` to NULL (`UserRepository.clearCompany`)
+- RefreshToken: never cascade delete from User, revoke instead (audit trail)
 
 ---
 
@@ -266,6 +261,7 @@ private List<Role> roles;
 @JsonIgnore
 private List<RefreshToken> refreshTokens;
 ```
+`User`, `Company`, `Role`, `Permission` and `Attendance` extend `BaseEntity` and carry `@SQLDelete` + `@SQLRestriction`.
 
 ### RefreshToken.java
 ```java
@@ -275,7 +271,7 @@ public class RefreshToken {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private long id;
+    private Long id;
 
     @Column(nullable = false, unique = true, length = 512)
     private String token;           // SHA-256 hash of JWT
@@ -296,8 +292,7 @@ public class RefreshToken {
     @Column(length = 45)
     private String ipAddress;       // IPv4 or IPv6
 
-    @CreationTimestamp
-    private Instant createdAt;
+    private Instant createdAt;       // set by @PrePersist onCreate(), no audit annotation
 
     // No-arg constructor (required by JPA)
     public RefreshToken() {}
@@ -306,70 +301,76 @@ public class RefreshToken {
 }
 ```
 
-### Company.java
+### Attendance.java
 ```java
-@OneToMany(mappedBy = "company", fetch = FetchType.LAZY)
-@JsonIgnore
-private List<User> users;
+@Entity
+@Table(name = "attendances", uniqueConstraints = {
+    @UniqueConstraint(name = "uk_attendances_user_date", columnNames = { "user_id", "work_date" })
+})
+@SQLDelete(sql = "UPDATE attendances SET deleted_at = NOW(6) WHERE id = ?")
+@SQLRestriction("deleted_at IS NULL")
+public class Attendance extends BaseEntity {
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
+
+    @Column(name = "work_date", nullable = false)
+    private LocalDate workDate;
+
+    private LocalTime checkInTime;
+    private LocalTime checkOutTime;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private AttendanceStatusEnum status;
+}
 ```
 
 ### Role.java
 ```java
-@ManyToMany(mappedBy = "roles", fetch = FetchType.LAZY)
-@JsonIgnore
-private List<User> users;
-
 @ManyToMany(fetch = FetchType.LAZY)
 @JoinTable(
     name = "permission_role",
     joinColumns = @JoinColumn(name = "role_id"),
     inverseJoinColumns = @JoinColumn(name = "permission_id")
 )
-private List<Permission> permissions;
+private List<Permission> permissions = new ArrayList<>();
 ```
 
-### Permission.java
-```java
-@ManyToMany(mappedBy = "permissions", fetch = FetchType.LAZY)
-@JsonIgnore
-private List<Role> roles;
-```
+`Company` and `Permission` have no relation fields (no inverse side).
 
 ---
 
 ## Sample Data
 
-### Roles
-| id | name | description |
-|----|------|-------------|
-| 1 | SUPER_ADMIN | Full system access |
-| 2 | ADMIN | Company-level admin |
-| 3 | HR | Human resources management |
-| 4 | MANAGER | Department manager |
-| 5 | USER | Regular employee |
+Source of truth: `PermissionCatalog` (`config/PermissionCatalog.java`). The seeder
+(`app.seed-data=true`) creates them on a fresh DB, and `PermissionSynchronizer` adds missing ones to an existing DB.
 
-### Permissions (examples)
-| id | name | api_path | method | module |
-|----|------|----------|--------|--------|
-| 1 | CREATE_USER | /api/v1/users | POST | USER |
-| 2 | UPDATE_USER | /api/v1/users | PUT | USER |
-| 3 | DELETE_USER | /api/v1/users/{id} | DELETE | USER |
-| 4 | VIEW_USERS | /api/v1/users | GET | USER |
-| 5 | CREATE_COMPANY | /api/v1/companies | POST | COMPANY |
-| 6 | UPDATE_COMPANY | /api/v1/companies | PUT | COMPANY |
-| 7 | DELETE_COMPANY | /api/v1/companies/{id} | DELETE | COMPANY |
-| 8 | VIEW_COMPANIES | /api/v1/companies | GET | COMPANY |
-| 9 | ASSIGN_ROLE | /api/v1/roles/assign | POST | ROLE |
-| 10 | VIEW_ROLES | /api/v1/roles | GET | ROLE |
+### Roles (seeded)
+| name | description |
+|------|-------------|
+| SUPER_ADMIN | Full system access (all permissions) |
+| HR | Human resources management |
+| MANAGER | Department manager |
+| USER | Regular employee |
 
-### Role → Permission Mapping
+### Users, companies (seeded on a fresh DB only)
+4 users (one per role: SUPER_ADMIN, HR, MANAGER, USER) and 3 companies. The password is the
+`DEFAULT_PASSWORD` constant in `DatabaseSeeder` (dev data only, change or disable seeding outside development).
+
+### Permissions
+26 entries, one per endpoint (`name`, `api_path`, `method`, `module`). Modules: USER, COMPANY, ROLE,
+PERMISSION, FILE, ATTENDANCE. Example: `CREATE_USER` = `/api/v1/users` POST, `VIEW_USER` = `/api/v1/users/{id}` GET.
+Public endpoints (`/auth/*`, `/dashboard`, check-in / check-out) have no permission row.
+
+### Role → Permission Mapping (`PermissionCatalog.ROLE_GRANTS`)
 | Role | Permissions |
 |------|-------------|
 | SUPER_ADMIN | All permissions |
-| ADMIN | All except system config |
-| HR | CREATE_USER, UPDATE_USER, VIEW_USERS, VIEW_COMPANIES |
-| MANAGER | VIEW_USERS, VIEW_COMPANIES, VIEW_ROLES |
-| USER | VIEW_USERS (self only), VIEW_COMPANIES |
+| HR | CREATE/UPDATE_USER, VIEW_USERS, VIEW_USER, VIEW_COMPANIES, VIEW_COMPANY, UPLOAD_FILE, CREATE/UPDATE/DELETE_ATTENDANCE, VIEW_ATTENDANCES, VIEW_ATTENDANCE |
+| MANAGER | VIEW_USERS, VIEW_USER, VIEW_COMPANIES, VIEW_COMPANY, VIEW_ROLES, VIEW_ROLE, VIEW_ATTENDANCES, VIEW_ATTENDANCE |
+| USER | VIEW_USER, VIEW_COMPANIES, VIEW_COMPANY, UPLOAD_FILE |
 
 ---
 
@@ -377,8 +378,9 @@ private List<Role> roles;
 
 - **Total tables: 8** — users, companies, roles, permissions, user_role, permission_role, refresh_tokens, attendances
 - Schema managed by Hibernate `ddl-auto`:
-  - `dev` profile: `update` (auto-create/alter tables)
-  - `prod` profile: `validate` (manual migration only)
+  - `application.example.yml` and `application-test.example.yaml` set `ddl-auto: update`. No dev / prod profile files exist in the repo.
+  - For production use `validate` or versioned migrations
 - For production: use Flyway or Liquibase for versioned migrations (not yet set up)
-- Gender stored as `VARCHAR(20)` with `@Enumerated(EnumType.STRING)` — never ORDINAL
-- `refresh_tokens` cleanup: schedule a job to DELETE expired rows (`expires_at < NOW()`) daily to prevent table bloat
+- Gender stored as `VARCHAR(255)` (no `length` set) with `@Enumerated(EnumType.STRING)` — never ORDINAL
+- `refresh_tokens` cleanup: `ScheduledTasks.cleanupExpiredRefreshTokens` exists and `@EnableScheduling` is on, but `@Scheduled` is commented out, so it does not run. Schedule it to DELETE expired rows daily to prevent table bloat
+- Enum columns (`users.gender`, `attendances.status`) use `@Enumerated(STRING)`. Hibernate 6.2+ may create a native MySQL `ENUM` instead of VARCHAR. Not verified on a real DB.

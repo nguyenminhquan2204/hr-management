@@ -2,9 +2,9 @@
 > Written: 2026-03-01 | Author: @dev
 
 ## Business Context
-Represents an employer organization in the HR system. Every user (employee) belongs
-to one company, and every job listing is posted under a company. This module provides
-the full lifecycle management (create, read, update, delete) for company records.
+Represents an employer organization in the HR system. A user (employee) can belong
+to one company (`users.company_id` is nullable). This module provides
+the full lifecycle management (create, read, update, soft delete) for company records.
 
 ## Technical Decisions
 - **Unique constraint on `name` via `@Table(uniqueConstraints = ...)`**: Company names
@@ -38,15 +38,12 @@ the full lifecycle management (create, read, update, delete) for company records
   per PROJECT-RULES.md to keep API shape stable and decouple internal fields.
 
 ## Dependencies
-- **Depends on**: none — Company is an independent root entity in Phase 1.
-- **Depended by**: `User` (Phase 3 — `ManyToOne Company`), `Job` (future phases).
+- **Depends on**: no entity relation. `CompanyServiceImpl.delete` uses `UserRepository.clearCompany` (feature `user`), so `company` and `user` depend on each other.
+- **Depended by**: `User` (`ManyToOne Company`), `DashboardServiceImpl` (count). `UserRepository.clearCompany` is called on delete.
 
 ## Known Limitations
-- ⚠️ **No `List<User> users` on `Company`**: The inverse side of the `User → Company`
-  relationship is intentionally omitted. Adding it now would create a circular dependency
-  with the User module (Phase 1). Will be added in Phase 3 alongside User refactoring.
-- ⚠️ **No search / filter on `getAll`**: List endpoint returns all companies paginated
-  with no name-based filtering. Deferred to Phase 8 (Polish) per PROJECT-STATUS.md.
+- ⚠️ **No `List<User> users` on `Company`**: the inverse side of `User → Company` is not mapped.
+- ⚠️ **No search / filter on `getAll`**: paginated list only (`page`, `size`, `sort`), no name filter.
 - ⚠️ **`logo` field stores a path/URL string only**: File upload (actual binary) is a
   separate concern handled by the File Upload feature (Phase 6, ADR-002). This field
   just stores the resulting path returned by the upload endpoint.
