@@ -20,10 +20,13 @@ import com.hrmanagement.feature.role.dto.CreateRoleRequest;
 import com.hrmanagement.feature.role.dto.RoleResponse;
 import com.hrmanagement.feature.role.dto.UpdateRoleRequest;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import java.net.URI;
 
 @RestController
 @RequestMapping("/api/v1/roles")
+@Tag(name = "Role", description = "Endpoints for managing roles")
 public class RoleController {
 
     private final RoleService roleService;

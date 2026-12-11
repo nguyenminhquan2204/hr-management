@@ -42,6 +42,11 @@ app:
         allowed-folders:
             - avatars
             - logos
+    attendance:
+        # Check-in after this time is marked LATE
+        work-start-time: "09:00"
+        # Shared secret for check-in / check-out (X-API-Key header). Empty = endpoints disabled.
+        api-key: ${ATTENDANCE_API_KEY:}
     seed-data: false
 
 springdoc:

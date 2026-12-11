@@ -1,0 +1,38 @@
+# Attendance Module
+
+Daily attendance records. Standard CRUD for HR/Admin. Endpoints: `/api/v1/attendances`.
+
+## Rules
+- One record per user per day: unique `(user_id, work_date)`. Duplicate create returns 409.
+- `userId` and `workDate` are set on create only. Update changes times and status.
+- `checkOutTime` requires `checkInTime` and must not be before it (`InvalidRequestException`, 400).
+- Status is derived when the request sends none: no check-in = `ABSENT`,
+  after `app.attendance.work-start-time` (default 09:00) = `LATE`, else `PRESENT`.
+  An explicit status always wins (for example `ON_LEAVE`).
+- Times are `LocalDate` / `LocalTime` (no time zone). Server local time is assumed.
+
+## Check-in / check-out
+- `POST /check-in` and `/check-out`: body `{ "email": "..." }`, header `X-API-Key`. No JWT, no RBAC permission.
+- Auth: `security/ApiKeyAuthenticationFilter` (constant-time compare, fails closed when no key is set).
+  It only handles these two POST paths and grants authority `ROLE_ATTENDANCE_DEVICE`;
+  `SecurityConfig` requires that authority for them. The key cannot open any other endpoint.
+- Key: `app.attendance.api-key` from env `ATTENDANCE_API_KEY`. Empty = endpoints disabled (always 401).
+- Date and time come from the injected `Clock` (`config/ClockConfig`), so tests can fix the time.
+- Check-in fills an existing no-check-in record (for example HR-created `ABSENT`); rejects a second
+  check-in (409) and `ON_LEAVE` days (400). Check-out needs today's check-in and rejects a second check-out (400).
+- Security trade-off: anyone holding the key can check in as any email. Keep the key on a trusted
+  device or server, never in browser code that employees can read. Rotate it if it leaks.
+
+## Dependencies
+- `user` (ManyToOne LAZY). `AttendanceRepository` overrides `findById` and `findAll(Pageable)` with
+  `@EntityGraph("user")` so the response can read the user name without N+1 queries.
+- `AttendanceProperties` (config) holds the work start time.
+
+## RBAC
+Permissions live in `config/PermissionCatalog`. `DatabaseSeeder` seeds a fresh DB; on an existing DB
+`PermissionSynchronizer` adds missing ones and grants them to default roles (needs `app.seed-data=true`). SUPER_ADMIN and HR: full CRUD.
+MANAGER: view only. USER: none. Check-in/out do not use RBAC (API key).
+
+## Not built yet
+- Filters (user, date range, status) with JPA Specification (ADR-004)
+- Update of `workDate` or `userId`

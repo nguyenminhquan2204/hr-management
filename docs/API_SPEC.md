@@ -17,7 +17,7 @@ Production:  https://api.example.com/api/v1
 ## Authentication
 
 All endpoints require JWT in `Authorization: Bearer <accessToken>` header,
-except those marked as  **Public**.
+except those marked as  **Public**. 🔑 = authenticated with the `X-API-Key` header instead of a JWT.
 
 ---
 
@@ -812,6 +812,147 @@ Get summary counts for the admin dashboard.
 
 ---
 
+## 8. Attendances
+
+Daily attendance records. One record per user per day (`userId` + `workDate` is unique).
+Times are local `HH:mm:ss`, dates are `yyyy-MM-dd`.
+
+**Status rules** (when `status` is not sent): no `checkInTime` = `ABSENT`; check-in after
+`app.attendance.work-start-time` (default `09:00`) = `LATE`; otherwise `PRESENT`.
+Allowed values: `PRESENT`, `LATE`, `ABSENT`, `ON_LEAVE`.
+
+**Time rules:** `checkOutTime` needs a `checkInTime` and must not be before it (400 otherwise).
+
+### GET /attendances 🔒
+
+List attendance records with pagination (`page`, `size`, `sort`, same as `/users`).
+
+**Success Response (200):** `data` is `{ meta, result[] }`, message "Attendances retrieved successfully".
+
+---
+
+### GET /attendances/{id} 🔒
+
+**Success Response (200):**
+```json
+{
+  "statusCode": 200,
+  "data": {
+    "id": 1,
+    "userId": 4,
+    "userName": "Normal User",
+    "workDate": "2026-03-02",
+    "checkInTime": "08:30:00",
+    "checkOutTime": "17:30:00",
+    "status": "PRESENT",
+    "createdAt": "2026-03-02T10:00:00Z",
+    "updatedAt": "2026-03-02T10:00:00Z"
+  },
+  "message": "Attendance retrieved successfully"
+}
+```
+
+**Errors:** 404 Attendance not found.
+
+---
+
+### POST /attendances 🔒
+
+**Request Body:**
+```json
+{
+  "userId": 4,
+  "workDate": "2026-03-02",
+  "checkInTime": "08:30:00",
+  "checkOutTime": "17:30:00",
+  "status": null
+}
+```
+
+**Success Response (201):** same structure as GET /{id}, message "Attendance created successfully".
+
+**Errors:**
+| Status | When |
+|--------|------|
+| 400 | Missing `userId` or `workDate`, or invalid time order |
+| 404 | User not found |
+| 409 | Record already exists for this user and date |
+
+---
+
+### PUT /attendances 🔒
+
+**Request Body:**
+```json
+{
+  "id": 1,
+  "checkInTime": "10:00:00",
+  "checkOutTime": "18:00:00",
+  "status": null
+}
+```
+
+**Success Response (200):** same structure as GET /{id}.
+
+**Note:** `userId` and `workDate` cannot be changed. If `status` is null it is derived again.
+
+**Errors:**
+| Status | When |
+|--------|------|
+| 400 | Missing `id`, or invalid time order |
+| 404 | Attendance not found |
+
+---
+
+### POST /attendances/check-in 🔑
+
+Check in for today. **No JWT.** Authenticated with an API key in the `X-API-Key` header
+(`app.attendance.api-key`, set via env `ATTENDANCE_API_KEY`). The employee is identified by email.
+Date and time come from the server clock. Status is derived (`PRESENT` or `LATE`).
+If HR already created today's record without a check-in (for example `ABSENT`), it is filled in.
+
+**Headers:** `X-API-Key: <key>`
+
+**Request Body:**
+```json
+{ "email": "user@example.com" }
+```
+
+**Success Response (200):** same structure as GET /{id}, message "Checked in successfully".
+
+**Errors:**
+| Status | When |
+|--------|------|
+| 400 | Invalid or blank email, or today is marked `ON_LEAVE` |
+| 401 | API key missing or wrong (also when no key is configured on the server) |
+| 404 | No user with this email |
+| 409 | Already checked in today |
+
+---
+
+### POST /attendances/check-out 🔑
+
+Check out for today. Same headers and body as check-in. Sets `checkOutTime` on today's record.
+
+**Success Response (200):** same structure as GET /{id}, message "Checked out successfully".
+
+**Errors:**
+| Status | When |
+|--------|------|
+| 400 | Invalid email, no check-in today, or already checked out |
+| 401 | API key missing or wrong |
+| 404 | No user with this email |
+
+---
+
+### DELETE /attendances/{id} 🔒
+
+**Success Response (200):** `data` is null, message "Attendance deleted successfully".
+
+**Errors:** 404 Attendance not found.
+
+---
+
 ## Error Response Format
 
 All errors follow this structure:
@@ -937,3 +1078,10 @@ Upload a single file to the server. The returned `fileName` is then used to upda
 | DELETE | /permissions/{id} | 🔒 | Delete permission |
 | POST | /files | 🔒 | Upload file (avatar / logo) |
 | GET | /dashboard | 🔒 | Dashboard summary counts |
+| GET | /attendances | 🔒 | List attendances |
+| GET | /attendances/{id} | 🔒 | Get attendance |
+| POST | /attendances | 🔒 | Create attendance |
+| POST | /attendances/check-in | 🔑 | Check in by email (API key) |
+| POST | /attendances/check-out | 🔑 | Check out by email (API key) |
+| PUT | /attendances | 🔒 | Update attendance |
+| DELETE | /attendances/{id} | 🔒 | Delete attendance |

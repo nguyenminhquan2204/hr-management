@@ -108,6 +108,22 @@ Indexes:
 Indexes:
 - `UNIQUE INDEX idx_permissions_path_method ON permissions(api_path, method)`
 
+### attendances
+
+| Column | Type | Constraints | Description |
+|--------|------|-------------|-------------|
+| id | BIGINT | PK, AUTO_INCREMENT | |
+| user_id | BIGINT | FK → users(id), NOT NULL | Employee |
+| work_date | DATE | NOT NULL | Day of work |
+| check_in_time | TIME | NULLABLE | |
+| check_out_time | TIME | NULLABLE | Needs check_in_time, not before it |
+| status | VARCHAR(20) | NOT NULL | Enum: PRESENT, LATE, ABSENT, ON_LEAVE |
+| created_at | TIMESTAMP | NULLABLE | Set by `@PrePersist` |
+| updated_at | TIMESTAMP | NULLABLE | Set by `@PreUpdate` |
+
+Indexes:
+- `UNIQUE uk_attendances_user_date ON attendances(user_id, work_date)`: one record per user per day
+
 ### user_role (Join Table)
 
 | Column | Type | Constraints | Description |
@@ -162,6 +178,7 @@ Notes:
 | User ↔ Role | ManyToMany | User | `@JoinTable(name = "user_role")` |
 | Role ↔ Permission | ManyToMany | Role | `@JoinTable(name = "permission_role")` |
 | User → RefreshToken | OneToMany | RefreshToken | `@JoinColumn(name = "user_id")` |
+| Attendance → User | ManyToOne | Attendance | `@JoinColumn(name = "user_id")` |
 
 ### JPA Mapping Notes
 - All `@ManyToOne`: use `FetchType.LAZY`
@@ -304,7 +321,7 @@ private List<Role> roles;
 
 ## Migration Notes
 
-- **Total tables: 7** — users, companies, roles, permissions, user_role, permission_role, refresh_tokens
+- **Total tables: 8** — users, companies, roles, permissions, user_role, permission_role, refresh_tokens, attendances
 - Schema managed by Hibernate `ddl-auto`:
   - `dev` profile: `update` (auto-create/alter tables)
   - `prod` profile: `validate` (manual migration only)

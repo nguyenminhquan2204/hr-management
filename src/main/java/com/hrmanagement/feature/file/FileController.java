@@ -12,8 +12,11 @@ import org.springframework.web.multipart.MultipartFile;
 import com.hrmanagement.dto.ApiResponse;
 import com.hrmanagement.feature.file.dto.FileUploadResponse;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 @RestController
 @RequestMapping("/api/v1/files")
+@Tag(name = "File", description = "Endpoints for file upload and management")
 public class FileController {
 
     private final FileService fileService;

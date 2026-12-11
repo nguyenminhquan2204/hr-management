@@ -6,6 +6,7 @@ import java.util.Arrays;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -16,6 +17,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
@@ -24,6 +26,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import com.hrmanagement.dto.ApiResponse;
+import com.hrmanagement.security.ApiKeyAuthenticationFilter;
 import com.hrmanagement.security.PermissionAuthorizationManager;
 
 @Configuration
@@ -33,9 +36,12 @@ public class SecurityConfig {
 
     private final PermissionAuthorizationManager permissionAuthorizationManager;
 
-    public SecurityConfig(PermissionAuthorizationManager permissionAuthorizationManager) {
-        this.permissionAuthorizationManager = permissionAuthorizationManager;
+    private final AttendanceProperties attendanceProperties;
 
+    public SecurityConfig(PermissionAuthorizationManager permissionAuthorizationManager,
+            AttendanceProperties attendanceProperties) {
+        this.permissionAuthorizationManager = permissionAuthorizationManager;
+        this.attendanceProperties = attendanceProperties;
     }
 
     private static final String[] WHITELIST = {
@@ -50,7 +56,7 @@ public class SecurityConfig {
             "/api/v1/dashboard",
             "/uploads/**"
     };
-
+ 
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
@@ -63,7 +69,8 @@ public class SecurityConfig {
                 Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 
         configuration.setAllowedHeaders(
-                Arrays.asList("Authorization", "Content-Type", "Cache-Control"));
+                Arrays.asList("Authorization", "Content-Type", "Cache-Control",
+                        ApiKeyAuthenticationFilter.HEADER));
 
         configuration.setAllowCredentials(true);
 
@@ -80,8 +87,13 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(WHITELIST).permitAll()
+                        // Check-in / check-out: API key only (see ApiKeyAuthenticationFilter)
+                        .requestMatchers(HttpMethod.POST, ApiKeyAuthenticationFilter.PROTECTED_PATHS)
+                        .hasAuthority(ApiKeyAuthenticationFilter.AUTHORITY)
                         .anyRequest().access(permissionAuthorizationManager))
 
+                .addFilterBefore(new ApiKeyAuthenticationFilter(attendanceProperties.getApiKey()),
+                        BearerTokenAuthenticationFilter.class)
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> {
                 }))
                 .exceptionHandling(ex -> ex

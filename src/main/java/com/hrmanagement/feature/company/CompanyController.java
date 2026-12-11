@@ -1,5 +1,6 @@
 package com.hrmanagement.feature.company;
 
+import jakarta.persistence.Table;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -17,6 +18,8 @@ import com.hrmanagement.feature.company.dto.CompanyResponse;
 import com.hrmanagement.feature.company.dto.CreateCompanyRequest;
 import com.hrmanagement.feature.company.dto.UpdateCompanyRequest;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import java.net.URI;
 
 import org.springdoc.core.annotations.ParameterObject;
@@ -24,6 +27,7 @@ import org.springframework.data.domain.Pageable;
 
 @RestController
 @RequestMapping("/api/v1/companies")
+@Tag(name = "Company", description = "Endpoints for managing companies")
 public class CompanyController {
 
     private final CompanyService companyService;
