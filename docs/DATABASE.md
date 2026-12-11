@@ -117,16 +117,7 @@ Indexes:
 | (audit columns) | | | See "Audit Columns" below |
 
 Indexes:
-- `UNIQUE uk_attendances_user_date_active ON attendances(user_id, work_date, (IF(deleted_at IS NULL, 1, NULL)))`:
-  one ACTIVE record per user per day. This is a MySQL 8.0.13+ functional index (the closest thing to a
-  partial index): the expression is NULL for soft-deleted rows, and NULLs never collide, so a deleted row
-  does not block a new record. Not declared in the entity (Hibernate cannot), apply by hand on every DB:
-  ```sql
-  CREATE INDEX idx_attendances_user_id ON attendances (user_id);  -- keeps the user_id FK indexed
-  ALTER TABLE attendances DROP INDEX uk_attendances_user_date;
-  CREATE UNIQUE INDEX uk_attendances_user_date_active
-      ON attendances (user_id, work_date, (IF(deleted_at IS NULL, 1, NULL)));
-  ```
+- `UNIQUE uk_attendances_user_date ON attendances(user_id, work_date)`: one record per user per day (this also blocks a second check-in or check-out pair on the same day)
 
 ### user_role (Join Table)
 
