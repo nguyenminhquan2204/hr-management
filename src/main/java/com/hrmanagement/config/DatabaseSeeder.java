@@ -1,5 +1,6 @@
 package com.hrmanagement.config;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.slf4j.Logger;
@@ -22,7 +23,7 @@ import com.hrmanagement.util.constant.GenderEnum;
 /**
  * Seeds initial data on application startup.
  * Only runs when app.seed-data=true (dev/test environments).
- * Skips if data already exists (checks user count).
+ * If data already exists, it only adds missing permissions (see PermissionSynchronizer).
  */
 @Component
 @ConditionalOnProperty(name = "app.seed-data", havingValue = "true")
@@ -36,27 +37,35 @@ public class DatabaseSeeder implements CommandLineRunner {
     private final RoleRepository roleRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final PermissionSynchronizer permissionSynchronizer;
 
     public DatabaseSeeder(
             PermissionRepository permissionRepository,
             CompanyRepository companyRepository,
             RoleRepository roleRepository,
             UserRepository userRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            PermissionSynchronizer permissionSynchronizer) {
         this.permissionRepository = permissionRepository;
         this.companyRepository = companyRepository;
         this.roleRepository = roleRepository;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.permissionSynchronizer = permissionSynchronizer;
     }
 
     @Override
     public void run(String... args) {
         if (userRepository.count() > 0) {
-            log.info(">>> Database already seeded — skipping");
-            return;
+            log.info(">>> Database already seeded, checking for missing permissions");
+        } else {
+            seedAll();
         }
+        // Existing DB: add new permissions. Also reloads the RBAC cache.
+        permissionSynchronizer.sync();
+    }
 
+    private void seedAll() {
         log.info(">>> Seeding database...");
 
         List<Permission> permissions = seedPermissions();
@@ -72,37 +81,9 @@ public class DatabaseSeeder implements CommandLineRunner {
     // ═══════════════════════════════════════
 
     private List<Permission> seedPermissions() {
-        List<Permission> permissions = List.of(
-                // USER module
-                createPermission("CREATE_USER", "/api/v1/users", "POST", "USER"),
-                createPermission("UPDATE_USER", "/api/v1/users", "PUT", "USER"),
-                createPermission("DELETE_USER", "/api/v1/users/{id}", "DELETE", "USER"),
-                createPermission("VIEW_USERS", "/api/v1/users", "GET", "USER"),
-                createPermission("VIEW_USER", "/api/v1/users/{id}", "GET", "USER"),
-
-                // COMPANY module
-                createPermission("CREATE_COMPANY", "/api/v1/companies", "POST", "COMPANY"),
-                createPermission("UPDATE_COMPANY", "/api/v1/companies", "PUT", "COMPANY"),
-                createPermission("DELETE_COMPANY", "/api/v1/companies/{id}", "DELETE", "COMPANY"),
-                createPermission("VIEW_COMPANIES", "/api/v1/companies", "GET", "COMPANY"),
-                createPermission("VIEW_COMPANY", "/api/v1/companies/{id}", "GET", "COMPANY"),
-
-                // ROLE module
-                createPermission("CREATE_ROLE", "/api/v1/roles", "POST", "ROLE"),
-                createPermission("UPDATE_ROLE", "/api/v1/roles", "PUT", "ROLE"),
-                createPermission("DELETE_ROLE", "/api/v1/roles/{id}", "DELETE", "ROLE"),
-                createPermission("VIEW_ROLES", "/api/v1/roles", "GET", "ROLE"),
-                createPermission("VIEW_ROLE", "/api/v1/roles/{id}", "GET", "ROLE"),
-
-                // PERMISSION module
-                createPermission("CREATE_PERMISSION", "/api/v1/permissions", "POST", "PERMISSION"),
-                createPermission("UPDATE_PERMISSION", "/api/v1/permissions", "PUT", "PERMISSION"),
-                createPermission("DELETE_PERMISSION", "/api/v1/permissions/{id}", "DELETE", "PERMISSION"),
-                createPermission("VIEW_PERMISSIONS", "/api/v1/permissions", "GET", "PERMISSION"),
-                createPermission("VIEW_PERMISSION", "/api/v1/permissions/{id}", "GET", "PERMISSION"),
-
-                // FILE module
-                createPermission("UPLOAD_FILE", "/api/v1/files", "POST", "FILE"));
+        List<Permission> permissions = PermissionCatalog.ENTRIES.stream()
+                .map(e -> createPermission(e.name(), e.apiPath(), e.method(), e.module()))
+                .toList();
 
         List<Permission> saved = permissionRepository.saveAll(permissions);
         log.info("Seeded {} permissions", saved.size());
@@ -146,33 +127,19 @@ public class DatabaseSeeder implements CommandLineRunner {
     // ═══════════════════════════════════════
 
     private List<Role> seedRoles(List<Permission> allPermissions) {
-        // SUPER_ADMIN — all permissions
-        Role superAdmin = createRole("SUPER_ADMIN", "Full system access", allPermissions);
+        List<Role> roles = new ArrayList<>();
+        roles.add(createRole(PermissionCatalog.SUPER_ADMIN, "Full system access", allPermissions));
+        roles.add(createRole("HR", "Human resources management", grantsFor("HR", allPermissions)));
+        roles.add(createRole("MANAGER", "Department manager", grantsFor("MANAGER", allPermissions)));
+        roles.add(createRole("USER", "Regular employee", grantsFor("USER", allPermissions)));
 
-        // HR — user management + view company + upload file
-        Role hr = createRole("HR", "Human resources management",
-                filterPermissions(allPermissions,
-                        "CREATE_USER", "UPDATE_USER", "VIEW_USERS", "VIEW_USER",
-                        "VIEW_COMPANIES", "VIEW_COMPANY",
-                        "UPLOAD_FILE"));
-
-        // MANAGER — view only
-        Role manager = createRole("MANAGER", "Department manager",
-                filterPermissions(allPermissions,
-                        "VIEW_USERS", "VIEW_USER",
-                        "VIEW_COMPANIES", "VIEW_COMPANY",
-                        "VIEW_ROLES", "VIEW_ROLE"));
-
-        // USER — basic access
-        Role user = createRole("USER", "Regular employee",
-                filterPermissions(allPermissions,
-                        "VIEW_USER",
-                        "VIEW_COMPANIES", "VIEW_COMPANY",
-                        "UPLOAD_FILE"));
-
-        List<Role> saved = roleRepository.saveAll(List.of(superAdmin, hr, manager, user));
+        List<Role> saved = roleRepository.saveAll(roles);
         log.info("Seeded {} roles", saved.size());
         return saved;
+    }
+
+    private List<Permission> grantsFor(String roleName, List<Permission> all) {
+        return filterPermissions(all, PermissionCatalog.ROLE_GRANTS.get(roleName).toArray(String[]::new));
     }
 
     private Role createRole(String name, String description, List<Permission> permissions) {

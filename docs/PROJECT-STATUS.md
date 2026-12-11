@@ -1,6 +1,6 @@
 # Project Status
 
-> Last updated: 2026-03-02 | By: @dev | Session: #3
+> Last updated: 2026-12-11 | By: @dev | Session: #4
 >
 > AI: update this file at the end of every session when asked.
 > Follow this exact format. Keep it concise — under 80 lines.
@@ -35,6 +35,12 @@
 - ✅ **[2026-03-02]** User unit tests — 13 tests
 - ✅ **[2026-03-02]** User integration tests — 16 tests (requires MySQL)
 - ✅ **[2026-03-02]** User CONTEXT.md
+- ✅ **[2026-12-11]** Attendance CRUD — entity (ManyToOne User, unique user+date), DTOs, service, controller, InvalidRequestException, seeder permissions
+- ✅ **[2026-12-11]** Attendance unit tests — 17 tests, all passing
+- ✅ **[2026-12-11]** Attendance integration tests — 16 tests (written, not run: MySQL was down)
+- ✅ **[2026-12-11]** Attendance CONTEXT.md
+- ✅ **[2026-12-11]** Attendance check-in / check-out endpoints (API key + email, ApiKeyAuthenticationFilter) + 15 unit tests, 10 integration tests (integration not run)
+- ✅ **[2026-12-11]** PermissionCatalog + PermissionSynchronizer: seeder now adds missing permissions to an existing DB (not run against MySQL yet)
 
 ## In Progress
 _Nothing._
@@ -51,6 +57,7 @@ _Nothing._
 - ⚠️ Integration tests require a live MySQL at `localhost:3306/hr_management` — CI must
   provision a MySQL container. H2 is banned per PROJECT-RULES.md.
 ## Next Tasks
+0. **[P2]** Attendance: filters (see attendance/CONTEXT.md). Run attendance integration tests with MySQL up.
 1. **[P1]** Auth endpoints — POST /auth/login, POST /auth/register, GET /auth/me (Phase 4)
 
 ## Milestones

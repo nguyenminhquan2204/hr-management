@@ -24,10 +24,13 @@ import com.hrmanagement.feature.auth.dto.RegisterRequest;
 import com.hrmanagement.feature.auth.dto.RegisterResponse;
 import com.hrmanagement.feature.user.dto.UserResponse;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import java.util.Arrays;
 
 @RestController
 @RequestMapping("/api/v1/auth")
+@Tag(name = "Authentication", description = "Endpoints for user authentication and registration")
 public class AuthController {
 
     private static final String REFRESH_TOKEN_COOKIE_NAME = "refresh_token";

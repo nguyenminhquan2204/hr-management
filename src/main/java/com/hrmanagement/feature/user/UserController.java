@@ -21,10 +21,13 @@ import com.hrmanagement.feature.user.dto.UpdateUserRequest;
 import com.hrmanagement.feature.user.dto.UserFilterRequest;
 import com.hrmanagement.feature.user.dto.UserResponse;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import java.net.URI;
 
 @RestController
 @RequestMapping("/api/v1/users")
+@Tag(name = "User", description = "Endpoints for managing users")
 public class UserController {
 
     private final UserService userService;

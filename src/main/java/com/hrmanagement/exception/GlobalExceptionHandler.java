@@ -62,6 +62,13 @@ public class GlobalExceptionHandler {
                                 .body(ApiResponse.conflict(ex.getMessage()));
         }
 
+        @ExceptionHandler(InvalidRequestException.class)
+        public ResponseEntity<ApiResponse<Void>> handleInvalidRequest(InvalidRequestException ex) {
+                log.warn("InvalidRequestException: {}", ex.getMessage());
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                                .body(ApiResponse.badRequest(ex.getMessage()));
+        }
+
         // ========== SPRING MVC EXCEPTIONS ==========
 
         @ExceptionHandler(MethodArgumentTypeMismatchException.class)

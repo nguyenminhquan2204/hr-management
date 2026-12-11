@@ -108,7 +108,8 @@ feature/
 ├── user/                    # User CRUD + profile
 ├── company/                 # Company CRUD
 ├── role/                    # Role CRUD + assign permissions
-└── permission/              # Permission CRUD + RBAC mapping
+├── permission/              # Permission CRUD + RBAC mapping
+└── attendance/              # Daily attendance records (depends on user)
 ```
 
 ### Feature Dependencies
@@ -124,6 +125,8 @@ permission  ← (no dependencies)
              company ← (no dependencies)
 
 auth        ← user (authenticate, generate token)
+
+attendance  ← user (ManyToOne: attendance belongs to user)
 ```
 
 Dependency rules:

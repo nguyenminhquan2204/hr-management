@@ -30,6 +30,18 @@ public class OpenAPIConfig {
 		// @formatter:on
 	}
 
+	/** Name used by @SecurityRequirement on endpoints that need the X-API-Key header. */
+	public static final String API_KEY_SCHEME = "API Key";
+
+	private SecurityScheme createApiKeyScheme() {
+		// @formatter:off
+		return new SecurityScheme()
+				.type(SecurityScheme.Type.APIKEY)
+				.in(SecurityScheme.In.HEADER)
+				.name("X-API-Key");
+		// @formatter:on
+	}
+
 	private Server createServer(String url, String description) {
 		Server server = new Server();
 		server.setUrl(url);
@@ -77,7 +89,8 @@ public class OpenAPIConfig {
 				.addSecurityItem(
 						new SecurityRequirement().addList("Bearer Authentication"))
 				.components(new Components()
-						.addSecuritySchemes("Bearer Authentication", createBearerScheme()));
+						.addSecuritySchemes("Bearer Authentication", createBearerScheme())
+						.addSecuritySchemes(API_KEY_SCHEME, createApiKeyScheme()));
 		// @formatter:on
 	}
 }

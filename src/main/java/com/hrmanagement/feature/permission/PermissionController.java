@@ -17,6 +17,8 @@ import com.hrmanagement.feature.permission.dto.CreatePermissionRequest;
 import com.hrmanagement.feature.permission.dto.PermissionResponse;
 import com.hrmanagement.feature.permission.dto.UpdatePermissionRequest;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import java.net.URI;
 
 import org.springdoc.core.annotations.ParameterObject;
@@ -24,6 +26,7 @@ import org.springframework.data.domain.Pageable;
 
 @RestController
 @RequestMapping("/api/v1/permissions")
+@Tag(name = "Permission", description = "Endpoints for managing permissions")
 public class PermissionController {
 
     private final PermissionService permissionService;
