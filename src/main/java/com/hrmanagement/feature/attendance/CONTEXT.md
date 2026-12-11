@@ -3,7 +3,7 @@
 Daily attendance records. Standard CRUD for HR/Admin. Endpoints: `/api/v1/attendances`.
 
 ## Rules
-- One record per user per day: unique `(user_id, work_date)`. Duplicate create returns 409.
+- One active record per user per day: one per `(user_id, work_date)` among non-deleted rows. Duplicate create returns 409.
 - `userId` and `workDate` are set on create only. Update changes times and status.
 - `checkOutTime` requires `checkInTime` and must not be before it (`InvalidRequestException`, 400).
 - Status is derived from `checkInTime` (`applyTimesAndStatus`): no check-in = `ABSENT`,
@@ -19,8 +19,11 @@ Daily attendance records. Standard CRUD for HR/Admin. Endpoints: `/api/v1/attend
   `SecurityConfig` requires that authority for them. The key cannot open any other endpoint.
 - Key: `app.attendance.api-key` (app config, default empty; the repo defines no environment variable for it). Empty = endpoints disabled (always 401).
 - Date and time come from the injected `Clock` (`config/ClockConfig`), so tests can fix the time.
-- Check-in fills an existing no-check-in record (for example HR-created `ABSENT`); rejects a second
-  check-in (409) and `ON_LEAVE` days (400). Check-out needs today's check-in and rejects a second check-out (400).
+- Check-in can repeat: it overwrites `checkInTime`, clears `checkOutTime` and re-derives status. It rejects
+  `ON_LEAVE` days (400). Check-out needs today's check-in and can repeat: it overwrites `checkOutTime`.
+- Soft-deleted record: left untouched. Check-in (and HR create) inserts a new record. This works
+  because uniqueness is a functional unique index that ignores deleted rows (not an entity column).
+  Apply the SQL in DATABASE.md on every existing DB.
 - Security trade-off: anyone holding the key can check in as any email. Keep the key on a trusted
   device or server, never in browser code that employees can read. Rotate it if it leaks.
 

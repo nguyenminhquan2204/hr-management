@@ -201,7 +201,7 @@ definitions in the tables above now follow this section.
   - User: refresh tokens are revoked, attendance records are soft-deleted.
   - Role / Permission: join table rows stay, but the deleted row is hidden from users / roles.
 - **Known limit:** unique keys (`users.email`, `companies.name`, `roles.name`,
-  `permissions(api_path, method)`, `attendances(user_id, work_date)`) still count deleted rows.
+  `permissions(api_path, method)`, `attendances` is fixed with a generated column) still count deleted rows.
   Re-using a deleted value fails with 409 (`DataIntegrityViolationException` handler).
   MySQL has no partial unique index; fixing this needs a generated column or a rename on delete.
 - Tests must hard-delete test data with `TestDataFactory.deleteAllData()`, because

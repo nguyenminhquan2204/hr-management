@@ -58,9 +58,7 @@ public class AttendanceServiceImpl implements AttendanceService {
                     user.getId() + " / " + request.workDate());
         }
 
-        Attendance attendance = new Attendance();
-        attendance.setUser(user);
-        attendance.setWorkDate(request.workDate());
+        Attendance attendance = newRecord(user, request.workDate());
         applyTimesAndStatus(attendance, request.checkInTime(), request.checkOutTime(), request.status());
 
         Attendance saved = attendanceRepository.save(attendance);
@@ -113,17 +111,16 @@ public class AttendanceServiceImpl implements AttendanceService {
         LocalDate today = LocalDate.now(clock);
         LocalTime now = LocalTime.now(clock);
 
+        // Only active records are visible here; a soft-deleted one is ignored and a new record is created
         Attendance attendance = attendanceRepository.findByUserIdAndWorkDate(user.getId(), today)
                 .orElseGet(() -> newRecord(user, today));
 
-        if (attendance.getCheckInTime() != null) {
-            throw new DuplicateResourceException("Attendance check-in", "workDate", today);
-        }
         // HR marked this day as leave: employee cannot check in
         if (attendance.getStatus() == AttendanceStatusEnum.ON_LEAVE) {
             throw new InvalidRequestException("Cannot check in on a day marked as ON_LEAVE");
         }
 
+        // Repeated check-in is allowed: overwrite the check-in time and clear the old check-out
         applyTimesAndStatus(attendance, now, null, null);
         Attendance saved = attendanceRepository.save(attendance);
         log.info("Check-in: userId={}, date={}", user.getId(), today);
@@ -140,10 +137,7 @@ public class AttendanceServiceImpl implements AttendanceService {
                 .filter(a -> a.getCheckInTime() != null)
                 .orElseThrow(() -> new InvalidRequestException("No check-in found for today"));
 
-        if (attendance.getCheckOutTime() != null) {
-            throw new InvalidRequestException("Already checked out today");
-        }
-
+        // Repeated check-out is allowed: overwrite the check-out time
         attendance.setCheckOutTime(LocalTime.now(clock));
         Attendance saved = attendanceRepository.save(attendance);
         log.info("Check-out: userId={}, date={}", user.getId(), today);
