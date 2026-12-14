@@ -1,6 +1,7 @@
 # ADR-005: Kế hoạch triển khai theo phase
 
 > Trạng thái: **DRAFT, chờ duyệt** | Đi kèm [005-attendance-statistics-design.md](005-attendance-statistics-design.md) (quy tắc tính, schema, API).
+> **Đơn vị: giờ làm việc (số thực), không dùng phút.** Chỗ nào ghi "phút" bên dưới đọc là giờ khi code.
 > Quy ước: mỗi phase là một nhánh và một PR riêng, có test và tài liệu đi kèm. Chưa code phase nào.
 
 ---
@@ -34,15 +35,15 @@ Quy tắc chung cho **mọi phase**:
 **Mục tiêu:** có đủ cấu hình ca làm, nghỉ trưa, ngày làm việc, giờ chạy cron, phép năm. App từ chối cấu hình sai.
 
 **Việc cần làm**
-- [ ] Mở rộng `AttendanceProperties` (`config/`): `workEndTime`, `breakStartTime`, `breakEndTime`, `workingDays` (`Set<DayOfWeek>`), `summaryCron`.
-- [ ] Tạo `LeaveProperties` (`app.leave.*`): `annualMinutes`, `minuteStep`.
-- [ ] Hàm kiểm tra khi khởi động: `work-start < break-start < break-end < work-end`, `workingDays` không rỗng, `minuteStep > 0`. Sai thì ném lỗi, app không chạy.
-- [ ] Thêm hàm tiện ích tính `standardMinutes()` (mặc định 480).
-- [ ] Cập nhật `application.example.yml` với các biến môi trường (xem mục 2 của file thiết kế).
+- [x] Mở rộng `AttendanceProperties` (`config/`): `workEndTime`, `breakStartTime`, `breakEndTime`, `workingDays` (`Set<DayOfWeek>`), `summaryCron`.
+- [x] Tạo `LeaveProperties` (`app.leave.*`): `annualHours`, `hourStep`.
+- [x] Hàm kiểm tra khi khởi động: `work-start < break-start < break-end < work-end`, `workingDays` không rỗng, `minuteStep > 0`. Sai thì ném lỗi, app không chạy.
+- [x] Thêm hàm tiện ích tính `standardHours()` (mặc định 8).
+- [x] Cập nhật `application.example.yml` với các biến môi trường (xem mục 2 của file thiết kế).
 
 **Schema / API / Permission:** không có.
 
-**Test:** unit cho kiểm tra cấu hình (mặc định đúng, thứ tự giờ sai, ngày làm việc rỗng, `standardMinutes`).
+**Test:** unit cho kiểm tra cấu hình (mặc định đúng, thứ tự giờ sai, ngày làm việc rỗng, `standardHours`).
 
 **Xong khi:** app khởi động với cấu hình mặc định, và dừng với thông báo rõ khi cấu hình sai.
 
@@ -56,7 +57,7 @@ Quy tắc chung cho **mọi phase**:
 - [ ] Package `feature/holiday/`: entity `Holiday` (`holiday_date`, `name`), repository, service, controller, DTO record.
 - [ ] Unique `holiday_date` cho bản ghi chưa xóa (cùng cách xử lý như `attendances`: index hàm của MySQL, ghi SQL vào `DATABASE.md`).
 - [ ] CRUD `/api/v1/holidays`, danh sách có phân trang và lọc theo năm.
-- [ ] `WorkCalendar` (interface + impl): `isWorkingDay(date)`, `workingDaysBetween(from, to)`, `standardMinutes()`.
+- [ ] `WorkCalendar` (interface + impl): `isWorkingDay(date)`, `workingDaysBetween(from, to)`, `standardHours()`.
 - [ ] Permission module `HOLIDAY`: ghi cho SUPER_ADMIN, HR; xem cho mọi role.
 
 **API**

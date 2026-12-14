@@ -44,9 +44,23 @@ app:
             - logos
     attendance:
         # Check-in after this time is marked LATE
-        work-start-time: "09:00"
+        work-start-time: ${ATTENDANCE_WORK_START_TIME:09:00}
+        # Shift end: check-out before this is an early leave
+        work-end-time: ${ATTENDANCE_WORK_END_TIME:18:00}
+        # Break inside the shift (not counted as worked time)
+        break-start-time: ${ATTENDANCE_BREAK_START_TIME:12:00}
+        break-end-time: ${ATTENDANCE_BREAK_END_TIME:13:00}
+        # Days employees must work (MON..SUN)
+        working-days: ${ATTENDANCE_WORKING_DAYS:MON,TUE,WED,THU,FRI}
+        # End-of-day summary job (Spring cron, 6 fields)
+        summary-cron: ${ATTENDANCE_SUMMARY_CRON:0 55 23 * * *}
         # Shared secret for check-in / check-out (X-API-Key header). Empty = endpoints disabled.
         api-key: edit this
+    leave:
+        # Default annual leave in hours (12 days x 8 hours)
+        annual-hours: ${LEAVE_ANNUAL_HOURS:96}
+        # Leave / overtime requests must be a multiple of this many hours (0.5 = 30 minutes)
+        hour-step: ${LEAVE_HOUR_STEP:0.5}
     seed-data: false
 
 springdoc:
