@@ -17,7 +17,7 @@
 - ✅ Docs re-synced with code (2026-12-11, 2 passes): API_SPEC, DATABASE, ARCHITECTURE, CONTEXT.md of 7 features (`dashboard` has none, counts only)
 
 ## In Progress
-_Nothing._
+- ADR-005 attendance statistics, branch `feature/attendance-statistics-phase-0`: Phase 0 (config) coded: `AttendanceProperties` (shift, break, working days, cron, `standardHours()`), `LeaveProperties`, `DayOfWeekConverter`, startup validation, 15 unit tests pass. Phase 1 next. Plan: `docs/decisions/005-implementation-phases.md`.
 
 ## Deferred Issues
 - **[P1]** `/dashboard`, `/auth/me`, `/auth/logout` are in the SecurityConfig WHITELIST (permitAll). Dashboard counts are public. Confirm intent. `/uploads/**` is public too.

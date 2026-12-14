@@ -34,10 +34,11 @@ Gom vào `AttendanceProperties` (đã có `workStartTime`) và thêm `LeavePrope
 | `app.attendance.break-end-time` | `ATTENDANCE_BREAK_END_TIME` | `13:00` | Nghỉ giữa ca |
 | `app.attendance.working-days` | `ATTENDANCE_WORKING_DAYS` | `MON,TUE,WED,THU,FRI` | Ngày phải đi làm |
 | `app.attendance.summary-cron` | `ATTENDANCE_SUMMARY_CRON` | `0 55 23 * * *` | Giờ chạy cron cuối ngày |
-| `app.leave.annual-minutes` | `LEAVE_ANNUAL_MINUTES` | `5760` (12 ngày x 8 giờ) | Phép năm mặc định |
-| `app.leave.minute-step` | `LEAVE_MINUTE_STEP` | `30` | Đơn nghỉ theo giờ phải là bội số của số phút này |
+| `app.leave.annual-hours` | `LEAVE_ANNUAL_HOURS` | `96` (12 ngày x 8 giờ) | Phép năm mặc định |
+| `app.leave.hour-step` | `LEAVE_HOUR_STEP` | `0.5` | Đơn nghỉ theo giờ phải là bội số của số giờ này |
 
-- Giờ chuẩn mỗi ngày `S` = (cuối ca trừ đầu ca) trừ (nghỉ giữa ca). Mặc định 480 phút.
+- Giờ chuẩn mỗi ngày `S` = (cuối ca trừ đầu ca) trừ (nghỉ giữa ca). Mặc định 8 giờ (`standardHours()`).
+- **Đơn vị tính là giờ làm việc** (số thực, ví dụ 7.5). Các chỗ ghi "phút" trong tài liệu này (công thức, cột `*_minutes`, response `*Minutes`) sẽ đổi sang giờ (`*Hours`) khi code từng phase. Phase 0 đã dùng giờ.
 - Khi khởi động kiểm tra `work-start < break-start < break-end < work-end`. Sai thì app không chạy.
 - Một ca cho cả công ty. Ca theo phòng ban hoặc theo người nằm ngoài phạm vi.
 - Cron dùng múi giờ của bean `Clock` (`ClockConfig`).
@@ -269,7 +270,7 @@ Mỗi phase merge riêng, có test, cập nhật tài liệu và `PROJECT-STATUS
 
 ### Phase 1: Ngày lễ và lịch làm việc
 - Bảng `holidays`, CRUD `/api/v1/holidays` (HR, SUPER_ADMIN ghi; mọi role xem).
-- `WorkCalendar` (service): `isWorkingDay(date)`, `workingDaysBetween(from, to)`, `standardMinutes()`.
+- `WorkCalendar` (service): `isWorkingDay(date)`, `workingDaysBetween(from, to)`, `standardHours()`.
 - Permission mới trong `PermissionCatalog` (module `HOLIDAY`), cập nhật `DATABASE.md`, `API_SPEC.md`.
 - **Test:** unit cho `WorkCalendar` (cuối tuần, ngày lễ giữa tuần), CRUD, trùng ngày trả 409, 401/403.
 - **Xong khi:** hỏi được một ngày có phải ngày làm việc hay không.
