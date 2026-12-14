@@ -129,12 +129,12 @@ Quy tắc chung cho **mọi phase**:
 **Mục tiêu:** biết mỗi người còn bao nhiêu phút phép trong năm.
 
 **Việc cần làm**
-- [ ] Package `feature/leave/`: entity `LeaveEntitlement` (`user_id`, `year`, `kind` = `GRANT` / `ADJUST`, `minutes`, `note`). Chỉ thêm dòng, không có API sửa.
-- [ ] `LeaveBalanceService`: `granted` (dòng `GRANT`, mặc định `annualMinutes` nếu năm đó chưa có), `adjusted`, `used` (tổng `paid_leave_minutes` trong năm từ bảng tổng hợp), `remaining`. Không chuyển phép sang năm sau.
-- [ ] API cấp và điều chỉnh phép, xem sổ cái của một người. `ADJUST` bắt buộc có `note`.
-- [ ] Khi thêm `GRANT` / `ADJUST`: tính lại từ 01/01 của năm đó tới hôm qua (qua `RecomputeService`). Phase này `used = 0` nên chưa đổi gì, nhưng móc nối sẵn.
-- [ ] Thêm `remainingLeaveMinutes` vào thống kê.
-- [ ] Permission module `LEAVE_ENTITLEMENT` cho HR, SUPER_ADMIN; xem sổ cái của chính mình cho mọi role.
+- [x] Package `feature/leave/`: entity `LeaveEntitlement` (`user_id`, `year`, `kind` = `GRANT` / `ADJUST`, `minutes`, `note`). Chỉ thêm dòng, không có API sửa.
+- [x] `LeaveBalanceService`: `granted` (dòng `GRANT`, mặc định `annualMinutes` nếu năm đó chưa có), `adjusted`, `used` (tổng `paid_leave_minutes` trong năm từ bảng tổng hợp), `remaining`. Không chuyển phép sang năm sau.
+- [x] API cấp và điều chỉnh phép, xem sổ cái của một người. `ADJUST` bắt buộc có `note`.
+- [x] Khi thêm `GRANT` / `ADJUST`: tính lại từ 01/01 của năm đó tới hôm qua (qua `RecomputeService`). Phase này `used = 0` nên chưa đổi gì, nhưng móc nối sẵn.
+- [x] Thêm `remainingLeaveMinutes` vào thống kê.
+- [x] Permission module `LEAVE_ENTITLEMENT` cho HR, SUPER_ADMIN; xem sổ cái của chính mình cho mọi role.
 
 **API**
 
@@ -147,6 +147,9 @@ Quy tắc chung cho **mọi phase**:
 **Test:** unit số dư (có và không có `GRANT`, `ADJUST` âm, hai năm khác nhau không cộng dồn); API (thiếu `note` 400, 403).
 
 **Xong khi:** `remainingLeaveMinutes` đúng.
+
+> Đã code (2026-12-14), đơn vị giờ: `leave_year` thay cho `year` (tránh tên hàm SQL), `used` đọc qua `LeaveUsageProvider` (leave sở hữu, statistic cài đặt) để `leave` không đụng repository của `statistic`. Quyền: `CREATE_LEAVE_ENTITLEMENT`, `VIEW_USER_LEAVE_ENTITLEMENTS` (HR, MANAGER, SUPER_ADMIN), `VIEW_MY_LEAVE_ENTITLEMENTS` (mọi role).
+
 
 ---
 

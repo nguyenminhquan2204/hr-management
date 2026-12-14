@@ -66,7 +66,14 @@ public final class PermissionCatalog {
             new Entry("RECOMPUTE_STATISTICS", "/api/v1/statistics/attendance/recompute", "POST", "STATISTIC"),
             new Entry("VIEW_MY_ATTENDANCE_STATISTICS", "/api/v1/statistics/attendance/me", "GET", "STATISTIC"),
             new Entry("VIEW_USER_ATTENDANCE_STATISTICS", "/api/v1/statistics/attendance/users/{userId}", "GET",
-                    "STATISTIC"));
+                    "STATISTIC"),
+
+            // LEAVE_ENTITLEMENT module
+            new Entry("CREATE_LEAVE_ENTITLEMENT", "/api/v1/leave-entitlements", "POST", "LEAVE_ENTITLEMENT"),
+            new Entry("VIEW_USER_LEAVE_ENTITLEMENTS", "/api/v1/leave-entitlements/users/{userId}", "GET",
+                    "LEAVE_ENTITLEMENT"),
+            new Entry("VIEW_MY_LEAVE_ENTITLEMENTS", "/api/v1/leave-entitlements/me", "GET",
+                    "LEAVE_ENTITLEMENT"));
 
     /** Role name to permission names (SUPER_ADMIN is handled separately: all permissions). */
     public static final Map<String, List<String>> ROLE_GRANTS = Map.of(
@@ -78,20 +85,23 @@ public final class PermissionCatalog {
                     "VIEW_ATTENDANCES", "VIEW_ATTENDANCE",
                     "CREATE_HOLIDAY", "UPDATE_HOLIDAY", "DELETE_HOLIDAY", "VIEW_HOLIDAYS", "VIEW_HOLIDAY",
                     "RECOMPUTE_STATISTICS",
-                    "VIEW_MY_ATTENDANCE_STATISTICS", "VIEW_USER_ATTENDANCE_STATISTICS"),
+                    "VIEW_MY_ATTENDANCE_STATISTICS", "VIEW_USER_ATTENDANCE_STATISTICS",
+                    "CREATE_LEAVE_ENTITLEMENT", "VIEW_USER_LEAVE_ENTITLEMENTS", "VIEW_MY_LEAVE_ENTITLEMENTS"),
             "MANAGER", List.of(
                     "VIEW_USERS", "VIEW_USER",
                     "VIEW_COMPANIES", "VIEW_COMPANY",
                     "VIEW_ROLES", "VIEW_ROLE",
                     "VIEW_ATTENDANCES", "VIEW_ATTENDANCE",
                     "VIEW_HOLIDAYS", "VIEW_HOLIDAY",
-                    "VIEW_MY_ATTENDANCE_STATISTICS", "VIEW_USER_ATTENDANCE_STATISTICS"),
+                    "VIEW_MY_ATTENDANCE_STATISTICS", "VIEW_USER_ATTENDANCE_STATISTICS",
+                    "VIEW_USER_LEAVE_ENTITLEMENTS", "VIEW_MY_LEAVE_ENTITLEMENTS"),
             "USER", List.of(
                     "VIEW_USER",
                     "VIEW_COMPANIES", "VIEW_COMPANY",
                     "UPLOAD_FILE",
                     "VIEW_HOLIDAYS", "VIEW_HOLIDAY",
-                    "VIEW_MY_ATTENDANCE_STATISTICS"));
+                    "VIEW_MY_ATTENDANCE_STATISTICS",
+                    "VIEW_MY_LEAVE_ENTITLEMENTS"));
 
     private PermissionCatalog() {
     }

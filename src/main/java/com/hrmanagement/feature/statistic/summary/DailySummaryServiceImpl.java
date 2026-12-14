@@ -79,6 +79,16 @@ public class DailySummaryServiceImpl implements DailySummaryService, RecomputeSe
         }
     }
 
+    @Override
+    public void recomputePast(Long userId, LocalDate from, LocalDate to) {
+        LocalDate yesterday = LocalDate.now(clock).minusDays(1);
+        LocalDate end = to.isAfter(yesterday) ? yesterday : to;
+        if (from.isAfter(end)) {
+            return;
+        }
+        computeRange(userId, from, end);
+    }
+
     private RecomputeResponse computeRange(Long userId, LocalDate from, LocalDate to) {
         // One holiday query for the whole range
         Map<LocalDate, DayTypeEnum> dayTypes = workCalendar.dayTypesBetween(from, to);

@@ -1,0 +1,51 @@
+package com.hrmanagement.feature.leave;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.hrmanagement.dto.ApiResponse;
+import com.hrmanagement.feature.leave.dto.CreateLeaveEntitlementRequest;
+import com.hrmanagement.feature.leave.dto.LeaveEntitlementResponse;
+import com.hrmanagement.feature.leave.dto.LeaveLedgerResponse;
+
+@RestController
+@RequestMapping("/api/v1/leave-entitlements")
+@Tag(name = "Leave Entitlement", description = "Annual leave ledger (grant, adjust, balance)")
+public class LeaveEntitlementController {
+
+    private final LeaveEntitlementService leaveEntitlementService;
+
+    public LeaveEntitlementController(LeaveEntitlementService leaveEntitlementService) {
+        this.leaveEntitlementService = leaveEntitlementService;
+    }
+
+    @PostMapping
+    public ResponseEntity<ApiResponse<LeaveEntitlementResponse>> create(
+            @Valid @RequestBody CreateLeaveEntitlementRequest request) {
+        return ResponseEntity.status(201).body(ApiResponse.created(
+                "Leave entitlement created successfully", leaveEntitlementService.create(request)));
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<ApiResponse<LeaveLedgerResponse>> getMine(
+            @RequestParam(required = false) Integer year) {
+        return ResponseEntity.ok(ApiResponse.success(
+                "Leave ledger retrieved successfully", leaveEntitlementService.getMyLedger(year)));
+    }
+
+    @GetMapping("/users/{userId}")
+    public ResponseEntity<ApiResponse<LeaveLedgerResponse>> getByUser(
+            @PathVariable Long userId, @RequestParam(required = false) Integer year) {
+        return ResponseEntity.ok(ApiResponse.success(
+                "Leave ledger retrieved successfully", leaveEntitlementService.getLedger(userId, year)));
+    }
+}

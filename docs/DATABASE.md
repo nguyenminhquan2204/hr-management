@@ -64,6 +64,18 @@
 │ computed_at                 │
 │ UNIQUE(user_id, work_date)  │
 └─────────────────────────────┘
+
+┌─────────────────────────────┐
+│ leave_entitlements          │   Annual leave ledger: lines are only added.
+├─────────────────────────────┤
+│ id (PK)                     │
+│ user_id (FK) ──► users      │   N:1
+│ leave_year                  │
+│ kind                        │   GRANT / ADJUST
+│ hours                       │   ADJUST can be negative
+│ note                        │   Required for ADJUST
+│ + audit cols                │   created_by = who made the change
+└─────────────────────────────┘
 ```
 
 `+ audit cols` = created_at/by, updated_at/by, deleted_at/by (see "Audit Columns").
@@ -185,6 +197,26 @@ Indexes:
 - Derived data: it can be recomputed at any time, so it does NOT extend `BaseEntity` (same kind of exception as `refresh_tokens`). Rows are overwritten (upsert), never soft-deleted.
 - No row for days before the user's account was created, and none for users that are soft-deleted.
 - Old rows stay when a user is soft-deleted. Tests must delete this table before `users` (foreign key).
+
+### leave_entitlements
+
+Annual leave ledger (ADR-005 phase 4). Lines are only added: there is no update or delete API. All values are **working hours**.
+
+| Column | Type | Constraints | Description |
+|--------|------|-------------|-------------|
+| id | BIGINT | PK, AUTO_INCREMENT | |
+| user_id | BIGINT | FK → users(id), NOT NULL | Lazy ManyToOne |
+| leave_year | INT | NOT NULL | Calendar year. Named `leave_year`, not `year`, to stay clear of the SQL function name |
+| kind | VARCHAR(20) | NOT NULL | `@Enumerated(STRING)`: GRANT (positive), ADJUST (any non-zero value, needs a note in the service) |
+| hours | DOUBLE | NOT NULL | GRANT is greater than 0. ADJUST can be negative |
+| note | VARCHAR(255) | NULLABLE | Required for ADJUST (checked in the service) |
+| (audit columns) | | | See "Audit Columns" below |
+
+Indexes:
+- `idx_leave_entitlements_user_year ON leave_entitlements(user_id, leave_year)`
+
+- Balance of a year = (sum of GRANT lines, or `app.leave.annual-hours` when the year has none) + sum of ADJUST lines - used.
+  `used` = sum of `paid_leave_hours` of the year in `attendance_daily_summaries` (always 0 until phase 5). Not stored, not carried to the next year.
 
 ### user_role (Join Table)
 
@@ -418,23 +450,23 @@ Source of truth: `PermissionCatalog` (`config/seed/PermissionCatalog.java`). The
 `DEFAULT_PASSWORD` constant in `DatabaseSeeder` (dev data only, change or disable seeding outside development).
 
 ### Permissions
-32 entries, one per endpoint (`name`, `api_path`, `method`, `module`). Modules: USER, COMPANY, ROLE,
-PERMISSION, FILE, ATTENDANCE, HOLIDAY, STATISTIC. Example: `CREATE_USER` = `/api/v1/users` POST, `VIEW_USER` = `/api/v1/users/{id}` GET.
+37 entries, one per endpoint (`name`, `api_path`, `method`, `module`). Modules: USER, COMPANY, ROLE,
+PERMISSION, FILE, ATTENDANCE, HOLIDAY, STATISTIC, LEAVE_ENTITLEMENT. Example: `CREATE_USER` = `/api/v1/users` POST, `VIEW_USER` = `/api/v1/users/{id}` GET.
 Public endpoints (`/auth/*`, `/dashboard`, check-in / check-out) have no permission row.
 
 ### Role → Permission Mapping (`PermissionCatalog.ROLE_GRANTS`)
 | Role | Permissions |
 |------|-------------|
 | SUPER_ADMIN | All permissions |
-| HR | CREATE/UPDATE_USER, VIEW_USERS, VIEW_USER, VIEW_COMPANIES, VIEW_COMPANY, UPLOAD_FILE, CREATE/UPDATE/DELETE_ATTENDANCE, VIEW_ATTENDANCES, VIEW_ATTENDANCE, CREATE/UPDATE/DELETE_HOLIDAY, VIEW_HOLIDAYS, VIEW_HOLIDAY, RECOMPUTE_STATISTICS, VIEW_MY_ATTENDANCE_STATISTICS, VIEW_USER_ATTENDANCE_STATISTICS |
-| MANAGER | VIEW_USERS, VIEW_USER, VIEW_COMPANIES, VIEW_COMPANY, VIEW_ROLES, VIEW_ROLE, VIEW_ATTENDANCES, VIEW_ATTENDANCE, VIEW_HOLIDAYS, VIEW_HOLIDAY, VIEW_MY_ATTENDANCE_STATISTICS, VIEW_USER_ATTENDANCE_STATISTICS |
-| USER | VIEW_USER, VIEW_COMPANIES, VIEW_COMPANY, UPLOAD_FILE, VIEW_HOLIDAYS, VIEW_HOLIDAY, VIEW_MY_ATTENDANCE_STATISTICS |
+| HR | CREATE/UPDATE_USER, VIEW_USERS, VIEW_USER, VIEW_COMPANIES, VIEW_COMPANY, UPLOAD_FILE, CREATE/UPDATE/DELETE_ATTENDANCE, VIEW_ATTENDANCES, VIEW_ATTENDANCE, CREATE/UPDATE/DELETE_HOLIDAY, VIEW_HOLIDAYS, VIEW_HOLIDAY, RECOMPUTE_STATISTICS, VIEW_MY_ATTENDANCE_STATISTICS, VIEW_USER_ATTENDANCE_STATISTICS, CREATE_LEAVE_ENTITLEMENT, VIEW_USER_LEAVE_ENTITLEMENTS, VIEW_MY_LEAVE_ENTITLEMENTS |
+| MANAGER | VIEW_USERS, VIEW_USER, VIEW_COMPANIES, VIEW_COMPANY, VIEW_ROLES, VIEW_ROLE, VIEW_ATTENDANCES, VIEW_ATTENDANCE, VIEW_HOLIDAYS, VIEW_HOLIDAY, VIEW_MY_ATTENDANCE_STATISTICS, VIEW_USER_ATTENDANCE_STATISTICS, VIEW_USER_LEAVE_ENTITLEMENTS, VIEW_MY_LEAVE_ENTITLEMENTS |
+| USER | VIEW_USER, VIEW_COMPANIES, VIEW_COMPANY, UPLOAD_FILE, VIEW_HOLIDAYS, VIEW_HOLIDAY, VIEW_MY_ATTENDANCE_STATISTICS, VIEW_MY_LEAVE_ENTITLEMENTS |
 
 ---
 
 ## Migration Notes
 
-- **Total tables: 10** — users, companies, roles, permissions, user_role, permission_role, refresh_tokens, attendances, holidays, attendance_daily_summaries
+- **Total tables: 11** — users, companies, roles, permissions, user_role, permission_role, refresh_tokens, attendances, holidays, attendance_daily_summaries, leave_entitlements
 - Schema managed by Hibernate `ddl-auto`:
   - `application.example.yml` and `application-test.example.yaml` set `ddl-auto: update`. No dev / prod profile files exist in the repo.
   - For production use `validate` or versioned migrations
