@@ -1118,6 +1118,33 @@ Soft delete. **Errors:** 404 Holiday not found.
 
 ## 10. Statistics
 
+### GET /statistics/attendance/me 🔒
+### GET /statistics/attendance/users/{userId} 🔒
+
+Monthly attendance numbers, summed from the daily summaries. `/me` reads the user id from the JWT (a `userId` sent by the
+client is ignored). `/users/{userId}`: MANAGER, HR, SUPER_ADMIN. Units are working **hours**.
+
+**Query:** `month` (`yyyy-MM`, optional, default is the current month).
+
+**Success Response (200):** message "Statistics retrieved successfully".
+```json
+{ "statusCode": 200, "data": {
+    "userId": 4, "month": "2026-12", "year": 2026, "asOfDate": "2026-12-13",
+    "workedHours": 164.0, "overtimeHours": null, "paidLeaveHours": null, "unpaidLeaveHours": 8.0,
+    "remainingLeaveHours": null, "leaveRequestCount": null,
+    "lateCount": 3, "earlyLeaveCount": 1, "incompleteDays": 1 },
+  "message": "Statistics retrieved successfully" }
+```
+- `asOfDate`: newest day of that month that has a summary (`null` when the month has none, the numbers are then 0).
+  Today has no summary until the end-of-day job runs.
+- `overtimeHours`, `paidLeaveHours`, `remainingLeaveHours`, `leaveRequestCount` are `null` until phases 4 to 6.
+
+| Status | When |
+|--------|------|
+| 400 | `month` is not `yyyy-MM` |
+| 401 / 403 | No token / no permission |
+| 404 | `/users/{userId}`: user not found |
+
 ### POST /statistics/attendance/recompute 🔒
 
 Recomputes the daily summaries (the numbers the end-of-day job writes) for past days. Use it after fixing data
@@ -1224,4 +1251,6 @@ values still held by soft deleted rows), 405 unsupported method, 400 unreadable 
 | POST | /holidays | 🔒 | Create holiday |
 | PUT | /holidays | 🔒 | Update holiday |
 | DELETE | /holidays/{id} | 🔒 | Delete holiday |
+| GET | /statistics/attendance/me | 🔒 | Monthly attendance statistics of the caller |
+| GET | /statistics/attendance/users/{userId} | 🔒 | Monthly attendance statistics of a user |
 | POST | /statistics/attendance/recompute | 🔒 | Recompute daily summaries for past days |

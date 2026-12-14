@@ -105,11 +105,11 @@ Quy tắc chung cho **mọi phase**:
 **Mục tiêu:** xem được thống kê qua API.
 
 **Việc cần làm**
-- [ ] `StatisticController`, `StatisticService` (interface + impl), `AttendanceStatisticsResponse` (record).
-- [ ] Tổng hợp tháng bằng một truy vấn `SUM` / `COUNT` trên `attendance_daily_summaries`. `asOfDate` là `max(work_date)` của người đó trong bảng.
-- [ ] Trường chưa có dữ liệu (OT, nghỉ có lương, phép còn lại, số đơn) trả `null`.
-- [ ] Tham số `month` (`yyyy-MM`, mặc định tháng hiện tại), sai định dạng trả 400.
-- [ ] Permission `VIEW_MY_ATTENDANCE_STATISTICS` (mọi role), `VIEW_USER_ATTENDANCE_STATISTICS` (MANAGER, HR, SUPER_ADMIN).
+- [x] `StatisticController`, `StatisticService` (interface + impl), `AttendanceStatisticsResponse` (record).
+- [x] Tổng hợp tháng bằng một truy vấn `SUM` / `COUNT` trên `attendance_daily_summaries`. `asOfDate` là `max(work_date)` của người đó trong bảng.
+- [x] Trường chưa có dữ liệu (OT, nghỉ có lương, phép còn lại, số đơn) trả `null`.
+- [x] Tham số `month` (`yyyy-MM`, mặc định tháng hiện tại), sai định dạng trả 400.
+- [x] Permission `VIEW_MY_ATTENDANCE_STATISTICS` (mọi role), `VIEW_USER_ATTENDANCE_STATISTICS` (MANAGER, HR, SUPER_ADMIN).
 
 **API**
 

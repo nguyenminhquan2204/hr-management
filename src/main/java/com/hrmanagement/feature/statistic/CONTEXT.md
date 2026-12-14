@@ -1,7 +1,8 @@
 # Statistic Module
 
-Daily attendance summaries (ADR-005 phase 2). Endpoint: `POST /api/v1/statistics/attendance/recompute`.
-Phase 3 adds the read endpoints; phases 4 to 6 add leave and overtime numbers. Units are working HOURS (double).
+Daily attendance summaries (ADR-005 phase 2) and monthly read endpoints (phase 3). Endpoints:
+`POST /api/v1/statistics/attendance/recompute`, `GET /api/v1/statistics/attendance/me`, `GET .../users/{userId}`.
+Phases 4 to 6 add leave and overtime numbers. Units are working HOURS (double).
 
 ## What it does
 - Table `attendance_daily_summaries`: one row per user per day (see DATABASE.md). Derived data, no audit columns, upsert.
@@ -19,6 +20,10 @@ Phase 3 adds the read endpoints; phases 4 to 6 add leave and overtime numbers. U
   - `computeMissingDays()`: from the day after the newest summary up to today (empty table: today only). If today is already
     done, it runs today again. Idempotent.
   - `recomputeIfPast(userId, date)` (`RecomputeService`): skipped when `date` is today or later.
+- `StatisticService` / `StatisticServiceImpl` (read only): one `SUM` / `COUNT` query (`sumByUserAndRange`, result `MonthlyTotals`)
+  on the summary table for the month. `month` is `yyyy-MM`, default current month (Clock), bad format 400, unknown user 404.
+  `asOfDate` = newest summary day inside that month, null when none. `/me` takes the id from the JWT only.
+  Response `AttendanceStatisticsResponse`: overtime, paid leave, remaining leave, leave request count are `null` (not 0) until phases 4 to 6.
 - `DailySummaryJob`: `@Scheduled(cron = ${app.attendance.summary-cron}, zone = Clock bean zone)`. Catches every error so the
   scheduler thread survives.
 
@@ -34,10 +39,10 @@ Phase 3 adds the read endpoints; phases 4 to 6 add leave and overtime numbers. U
 - `attendance` depends back on `RecomputeService` only (an interface).
 
 ## RBAC
-Module `STATISTIC`: `RECOMPUTE_STATISTICS` for HR and SUPER_ADMIN.
+Module `STATISTIC`: `RECOMPUTE_STATISTICS` (HR, SUPER_ADMIN), `VIEW_MY_ATTENDANCE_STATISTICS` (all roles),
+`VIEW_USER_ATTENDANCE_STATISTICS` (MANAGER, HR, SUPER_ADMIN).
 
 ## Not built yet
-- Read endpoints (`/statistics/attendance/me`, `/users/{userId}`): phase 3
 - Recompute when a holiday is added or removed (ADR-005 6.3): not wired yet
 - Leave, overtime, remaining leave: phases 4 to 6
 - Performance check with 5,000 users: phase 7
