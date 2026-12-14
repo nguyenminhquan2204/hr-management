@@ -1,6 +1,6 @@
 # Project Status
 
-> Last updated: 2026-12-11 | By: @dev | Session: #9
+> Last updated: 2026-12-14 | By: @dev | Session: #10
 >
 > AI: update this file at the end of every session when asked.
 > Follow this exact format. Keep it concise — under 80 lines.
@@ -11,13 +11,13 @@
 - ✅ Phases 0 to 3 (foundation, Permission, Company, Role, User): see [PROJECT-STATUS-ARCHIVE.md](PROJECT-STATUS-ARCHIVE.md)
 - ✅ Verified in code (2026-12-11): Auth (login, register, refresh, logout, me), RefreshToken (SHA-256 hash), File upload, RBAC (`PermissionAuthorizationManager`), Dashboard, User filter (JPA Specification), pagination on all lists
 - ✅ Attendance CRUD + check-in / check-out by API key (`ApiKeyAuthenticationFilter`) + CONTEXT.md
-- ✅ `PermissionCatalog` (28 permissions) + `PermissionSynchronizer`: adds missing permissions to an existing DB when `app.seed-data=true`
+- ✅ `PermissionCatalog` (37 permissions) + `PermissionSynchronizer`: adds missing permissions to an existing DB when `app.seed-data=true`
 - ✅ Audit fields + soft delete: `BaseEntity` on users, companies, roles, permissions, attendances; `*_by` = user id from JWT `userId`; 409 handler for `DataIntegrityViolationException`
-- ✅ Tests: full run 2026-12-14 on the phase 2 branch: 351 tests, 4 failures (3 `AuthControllerTest`, 1 `AttendanceCheckInControllerTest.checkIn_afterSoftDelete_returns200`), all older than phase 1
+- ✅ Tests: full run 2026-12-14 on `feat/leave-entitlements` (phase 4): 397 tests, 4 failures, the same 4 as before (3 `AuthControllerTest`, 1 `AttendanceCheckInControllerTest.checkIn_afterSoftDelete_returns200`), all older than phase 1
 - ✅ Docs re-synced with code (2026-12-11, 2 passes): API_SPEC, DATABASE, ARCHITECTURE, CONTEXT.md of 7 features (`dashboard` has none, counts only)
 
 ## In Progress
-- ADR-005 attendance statistics (plan: `docs/decisions/005-implementation-phases.md`). Phases 0 (config), 1 (holidays, `WorkCalendar`) and 2 (daily summary, end-of-day cron, `POST /statistics/attendance/recompute`) merged. Phase 3 (`GET /statistics/attendance/me` and `/users/{userId}`, permissions `VIEW_MY_ATTENDANCE_STATISTICS`, `VIEW_USER_ATTENDANCE_STATISTICS`) coded on branch `feat/attendance-statistics-endpoints`, 23 statistic tests pass, not merged. Phase 4 (leave entitlements) next.
+- ADR-005 attendance statistics (plan: `docs/decisions/005-implementation-phases.md`). Phases 0 (config), 1 (holidays, `WorkCalendar`), 2 (daily summary, end-of-day cron, recompute) and 3 (`GET /statistics/attendance/me` and `/users/{userId}`) merged. Phase 4 (leave ledger: `POST /leave-entitlements`, `GET .../users/{userId}`, `GET .../me`, `remainingLeaveHours` in statistics, `RecomputeService.recomputePast`) coded on branch `feat/leave-entitlements` (from `refa/restructure-packages`), new tests pass, not merged. Phase 5 (leave requests) next.
 
 ## Deferred Issues
 - **[P1]** `/dashboard`, `/auth/me`, `/auth/logout` are in the SecurityConfig WHITELIST (permitAll). Dashboard counts are public. Confirm intent. `/uploads/**` is public too.
@@ -33,7 +33,7 @@
 - **[P2]** `SecurityConfig` and `ApiKeyAuthenticationFilter` import `com.fasterxml.jackson.databind.ObjectMapper`; Spring Boot 4 rule says `tools.jackson`. Not verified by a build.
 - **[P3]** `module` field has no enum validation. CORS allows a placeholder origin `https://yourdomain.com`.
 - **[P3]** Password length differs: register 8-100, `POST /users` min 6.
-- **[P3]** `DatabaseSeeder` comment says "Permissions (21 records)", `PermissionCatalog` has 28 entries.
+- **[P3]** `DatabaseSeeder` comment says "Permissions (21 records)", `PermissionCatalog` has 37 entries.
 - **[P3]** `Permission.method` accepts any string (only `@NotBlank`), not limited to real HTTP methods.
 - **[P3]** `DatabaseSeeder` writes the seeded users' default password to the log (`log.info`). Dev only (`app.seed-data`).
 - **[P3]** No env variable is defined for `app.attendance.api-key` or `jwt.secret` (config files hold `edit this`).
@@ -42,8 +42,8 @@
 - ⚠️ **Soft delete:** unique keys still count deleted rows (re-using a deleted email/name returns 409).
   `repository.deleteAll()` in tests is now a soft delete: use `TestDataFactory.deleteAllData()`.
 - ⚠️ Attendance has a unique (user, work_date) key: only one record per user per day.
-- ⚠️ `AuthControllerTest` had 3 failing tests on `main` (`getMe_noPermission_returns403`, `getMe_withoutToken_returns401`,
-  `logout_noPermission_returns403`). Not re-run, status unknown.
+- ⚠️ `AuthControllerTest` has 3 failing tests (`getMe_noPermission_returns403`, `getMe_withoutToken_returns401`,
+  `logout_noPermission_returns403`), still failing on 2026-12-14 (cause: `/auth/me` and `/auth/logout` are public, see P1).
 - ⚠️ **Spring Boot 4 / Jackson 3**: use `tools.jackson.databind.ObjectMapper` in tests.
 - ⚠️ **Spring Boot 4 / MockMvc**: `@AutoConfigureMockMvc` is in `org.springframework.boot.webmvc.test.autoconfigure`.
 - ⚠️ Integration tests need MySQL at `localhost:3306` (H2 is banned). Attendance integration tests were never run.

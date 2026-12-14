@@ -2,7 +2,7 @@
 
 Daily attendance summaries (ADR-005 phase 2) and monthly read endpoints (phase 3). Endpoints:
 `POST /api/v1/statistics/attendance/recompute`, `GET /api/v1/statistics/attendance/me`, `GET .../users/{userId}`.
-Phases 4 to 6 add leave and overtime numbers. Units are working HOURS (double).
+Phases 5 and 6 add leave request and overtime numbers. Units are working HOURS (double).
 
 ## What it does
 - Table `attendance_daily_summaries`: one row per user per day (see DATABASE.md). Derived data, no audit columns, upsert.
@@ -20,10 +20,14 @@ Phases 4 to 6 add leave and overtime numbers. Units are working HOURS (double).
   - `computeMissingDays()`: from the day after the newest summary up to today (empty table: today only). If today is already
     done, it runs today again. Idempotent.
   - `recomputeIfPast(userId, date)` (`RecomputeService`): skipped when `date` is today or later.
+  - `recomputePast(userId, from, to)` (`RecomputeService`): `to` is cut to yesterday, nothing happens when the range is then empty.
+    Called by `leave` after a new ledger line (from 01-01 of the year).
+- `SummaryLeaveUsageProvider`: implements `leave.LeaveUsageProvider`, sums `paid_leave_hours` of a calendar year (`sumPaidLeaveHours`).
 - `StatisticService` / `StatisticServiceImpl` (read only): one `SUM` / `COUNT` query (`sumByUserAndRange`, result `MonthlyTotals`)
   on the summary table for the month. `month` is `yyyy-MM`, default current month (Clock), bad format 400, unknown user 404.
   `asOfDate` = newest summary day inside that month, null when none. `/me` takes the id from the JWT only.
-  Response `AttendanceStatisticsResponse`: overtime, paid leave, remaining leave, leave request count are `null` (not 0) until phases 4 to 6.
+  Response `AttendanceStatisticsResponse`: `remainingLeaveHours` comes from `LeaveBalanceService` (balance of the YEAR of `month`, phase 4).
+  Overtime, paid leave, leave request count are `null` (not 0) until phases 5 and 6.
 - `DailySummaryJob`: `@Scheduled(cron = ${app.attendance.summary-cron}, zone = Clock bean zone)`. Catches every error so the
   scheduler thread survives.
 
@@ -35,8 +39,8 @@ Phases 4 to 6 add leave and overtime numbers. Units are working HOURS (double).
 - Single instance only. With several instances every one runs the job: add a distributed lock (ShedLock) first.
 
 ## Dependencies
-- Reads `attendance` (repository), `user` (repository), `holiday` (`WorkCalendar.dayTypesBetween`, one query for the range).
-- `attendance` depends back on `RecomputeService` only (an interface).
+- Reads `attendance` (repository), `user` (repository), `holiday` (`WorkCalendar.dayTypesBetween`, one query for the range), `leave` (`LeaveBalanceService`).
+- `attendance` and `leave` depend back on `RecomputeService` only (an interface).
 
 ## RBAC
 Module `STATISTIC`: `RECOMPUTE_STATISTICS` (HR, SUPER_ADMIN), `VIEW_MY_ATTENDANCE_STATISTICS` (all roles),
@@ -44,5 +48,5 @@ Module `STATISTIC`: `RECOMPUTE_STATISTICS` (HR, SUPER_ADMIN), `VIEW_MY_ATTENDANC
 
 ## Not built yet
 - Recompute when a holiday is added or removed (ADR-005 6.3): not wired yet
-- Leave, overtime, remaining leave: phases 4 to 6
+- Paid leave and leave request count (phase 5), overtime (phase 6)
 - Performance check with 5,000 users: phase 7

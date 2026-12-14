@@ -117,10 +117,10 @@ class StatisticReadControllerTest {
                 .andExpect(jsonPath("$.data.lateCount", is(1)))
                 .andExpect(jsonPath("$.data.earlyLeaveCount", is(1)))
                 .andExpect(jsonPath("$.data.incompleteDays", is(1)))
-                // Phases 4 to 6 are not built: null, not 0
+                // Phases 5 and 6 are not built: null, not 0. Phase 4 gives the default annual leave (96 h)
                 .andExpect(jsonPath("$.data.overtimeHours", nullValue()))
                 .andExpect(jsonPath("$.data.paidLeaveHours", nullValue()))
-                .andExpect(jsonPath("$.data.remainingLeaveHours", nullValue()))
+                .andExpect(jsonPath("$.data.remainingLeaveHours", is(96.0)))
                 .andExpect(jsonPath("$.data.leaveRequestCount", nullValue()));
     }
 

@@ -70,6 +70,10 @@ class DailySummaryServiceIntegrationTest {
     @Autowired
     private DailySummaryService dailySummaryService;
     @Autowired
+    private RecomputeService recomputeService;
+    @Autowired
+    private SummaryLeaveUsageProvider leaveUsageProvider;
+    @Autowired
     private AttendanceService attendanceService;
     @Autowired
     private AttendanceDailySummaryRepository summaryRepository;
@@ -356,5 +360,53 @@ class DailySummaryServiceIntegrationTest {
                 user.getId(), TODAY, LocalTime.of(9, 0), LocalTime.of(18, 0), null));
 
         assertThat(summaryRepository.count()).isZero();
+    }
+
+    // ========== recomputePast (leave ledger, phase 4) ==========
+
+    @Test
+    @DisplayName("recomputePast - the end is cut to yesterday: today and later get no summary")
+    void recomputePast_wholeYear_stopsAtYesterday() {
+        User user = saveUser("kim@example.com");
+
+        recomputeService.recomputePast(user.getId(), LocalDate.of(2026, 12, 7), LocalDate.of(2026, 12, 31));
+
+        Map<LocalDate, AttendanceDailySummary> rows = summariesOf(user, LocalDate.of(2026, 12, 1),
+                LocalDate.of(2026, 12, 31));
+        // 12-07 to 12-14 = 8 days (weekend rows included), nothing for 12-15 and later
+        assertThat(rows).hasSize(8);
+        assertThat(rows).containsKey(MON).doesNotContainKey(TODAY);
+    }
+
+    @Test
+    @DisplayName("recomputePast - a range that starts today or later does nothing")
+    void recomputePast_futureRange_doesNothing() {
+        User user = saveUser("leo@example.com");
+
+        recomputeService.recomputePast(user.getId(), TODAY, LocalDate.of(2026, 12, 31));
+
+        assertThat(summaryRepository.count()).isZero();
+    }
+
+    @Test
+    @DisplayName("paidLeaveHours - sums one calendar year only")
+    void paidLeaveHours_sumsOneYear() {
+        User user = saveUser("mia@example.com");
+        saveSummaryWithPaidLeave(user, LocalDate.of(2025, 12, 31), 8);
+        saveSummaryWithPaidLeave(user, LocalDate.of(2026, 1, 5), 4);
+        saveSummaryWithPaidLeave(user, LocalDate.of(2026, 12, 10), 2.5);
+        saveSummaryWithPaidLeave(user, LocalDate.of(2027, 1, 4), 8);
+
+        assertThat(leaveUsageProvider.paidLeaveHours(user.getId(), 2026)).isEqualTo(6.5);
+        assertThat(leaveUsageProvider.paidLeaveHours(user.getId(), 2030)).isZero();
+    }
+
+    private void saveSummaryWithPaidLeave(User user, LocalDate day, double paidLeave) {
+        AttendanceDailySummary summary = new AttendanceDailySummary();
+        summary.setUser(user);
+        summary.setWorkDate(day);
+        summary.apply(DayTypeEnum.WORKDAY,
+                new DailySummaryResult(0, 0, paidLeave, 0, false, false, false), java.time.Instant.now());
+        summaryRepository.save(summary);
     }
 }

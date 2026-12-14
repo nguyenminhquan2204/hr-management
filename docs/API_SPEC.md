@@ -1131,13 +1131,15 @@ client is ignored). `/users/{userId}`: MANAGER, HR, SUPER_ADMIN. Units are worki
 { "statusCode": 200, "data": {
     "userId": 4, "month": "2026-12", "year": 2026, "asOfDate": "2026-12-13",
     "workedHours": 164.0, "overtimeHours": null, "paidLeaveHours": null, "unpaidLeaveHours": 8.0,
-    "remainingLeaveHours": null, "leaveRequestCount": null,
+    "remainingLeaveHours": 96.0, "leaveRequestCount": null,
     "lateCount": 3, "earlyLeaveCount": 1, "incompleteDays": 1 },
   "message": "Statistics retrieved successfully" }
 ```
 - `asOfDate`: newest day of that month that has a summary (`null` when the month has none, the numbers are then 0).
   Today has no summary until the end-of-day job runs.
-- `overtimeHours`, `paidLeaveHours`, `remainingLeaveHours`, `leaveRequestCount` are `null` until phases 4 to 6.
+- `remainingLeaveHours` is the leave balance of the **year** of `month` (see section 11), not of the month. It is 96 for a user
+  without a ledger line (default `app.leave.annual-hours`).
+- `overtimeHours`, `paidLeaveHours`, `leaveRequestCount` are `null` until phases 5 and 6.
 
 | Status | When |
 |--------|------|
@@ -1173,6 +1175,68 @@ Late = check-in after the shift start. Early leave = check-out before the shift 
 
 **End-of-day job:** besides this endpoint, a job runs at `app.attendance.summary-cron` (default 23:55) and fills every day after
 the newest summary up to today. Overtime and paid leave stay 0 until later phases.
+
+---
+
+## 11. Leave Entitlements
+
+Annual leave ledger (ADR-005 phase 4). Lines are only added, never edited or deleted. All values are working **hours**.
+Balance of a year = granted + adjusted - used. `granted` is the sum of the GRANT lines, or `app.leave.annual-hours` (default 96)
+when the year has none. `used` is the paid leave already taken (always 0 until the leave request phase).
+Unused leave is **not** carried to the next year.
+
+### POST /leave-entitlements 🔒
+
+HR and SUPER_ADMIN only. After saving, the user's daily summaries of that year are recomputed up to yesterday.
+
+**Request Body:**
+```json
+{ "userId": 4, "year": 2026, "kind": "ADJUST", "hours": -8, "note": "Corrected after a paper form" }
+```
+| Field | Rule |
+|-------|------|
+| `userId` | Required |
+| `year` | Required, 2000 to 2100 |
+| `kind` | Required: `GRANT` or `ADJUST` |
+| `hours` | Required, -1000 to 1000. `GRANT` must be greater than 0. `ADJUST` must not be 0 (can be negative) |
+| `note` | Max 255 characters. **Required for `ADJUST`** |
+
+**Success Response (201):** message "Leave entitlement created successfully".
+```json
+{ "statusCode": 201, "data": { "id": 1, "userId": 4, "year": 2026, "kind": "ADJUST", "hours": -8.0,
+    "note": "Corrected after a paper form", "createdAt": "2026-12-14T07:00:00Z", "createdBy": 1 },
+  "message": "Leave entitlement created successfully" }
+```
+
+| Status | When |
+|--------|------|
+| 400 | Missing field, unknown `kind`, `year` or `hours` out of range, `GRANT` not positive, `ADJUST` zero or without a note |
+| 401 / 403 | No token / no permission |
+| 404 | User not found |
+
+### GET /leave-entitlements/users/{userId} 🔒
+
+Ledger of one user. HR, MANAGER and SUPER_ADMIN.
+
+**Query:** `year` (optional, 2000 to 2100, default current year, else 400).
+
+**Success Response (200):** message "Leave ledger retrieved successfully".
+```json
+{ "statusCode": 200, "data": {
+    "userId": 4, "year": 2026, "grantedHours": 96.0, "adjustedHours": -8.0, "usedHours": 0.0,
+    "remainingHours": 88.0, "defaultGrantApplied": true,
+    "entries": [ { "id": 1, "userId": 4, "year": 2026, "kind": "ADJUST", "hours": -8.0,
+                   "note": "Corrected after a paper form", "createdAt": "2026-12-14T07:00:00Z", "createdBy": 1 } ] },
+  "message": "Leave ledger retrieved successfully" }
+```
+- `defaultGrantApplied` is `true` when the year has no GRANT line and the default annual hours were used.
+- `remainingHours` can be negative when an ADJUST is too large. The API returns the negative number.
+
+**Errors:** 400 bad `year`, 401 / 403, 404 user not found.
+
+### GET /leave-entitlements/me 🔒
+
+Same response, for the logged-in user. The id comes from the JWT, never from the client. All roles. Same `year` query and errors (no 404 case).
 
 ---
 
@@ -1254,3 +1318,6 @@ values still held by soft deleted rows), 405 unsupported method, 400 unreadable 
 | GET | /statistics/attendance/me | 🔒 | Monthly attendance statistics of the caller |
 | GET | /statistics/attendance/users/{userId} | 🔒 | Monthly attendance statistics of a user |
 | POST | /statistics/attendance/recompute | 🔒 | Recompute daily summaries for past days |
+| POST | /leave-entitlements | 🔒 | Add a GRANT / ADJUST line to the leave ledger |
+| GET | /leave-entitlements/users/{userId} | 🔒 | Leave ledger and balance of a user (filter `year`) |
+| GET | /leave-entitlements/me | 🔒 | Leave ledger and balance of the caller (filter `year`) |

@@ -28,6 +28,15 @@ public interface AttendanceDailySummaryRepository extends JpaRepository<Attendan
     MonthlyTotals sumByUserAndRange(@Param("userId") Long userId,
             @Param("from") LocalDate from, @Param("to") LocalDate to);
 
+    /** Total paid leave hours of a user in a date range (both ends included). 0 when there is no row. */
+    @Query("""
+            SELECT COALESCE(SUM(s.paidLeaveHours), 0.0)
+            FROM AttendanceDailySummary s
+            WHERE s.user.id = :userId AND s.workDate BETWEEN :from AND :to
+            """)
+    double sumPaidLeaveHours(@Param("userId") Long userId,
+            @Param("from") LocalDate from, @Param("to") LocalDate to);
+
     /** Newest day the job has written, or null when the table is empty. */
     @Query("SELECT MAX(s.workDate) FROM AttendanceDailySummary s")
     LocalDate findLastWorkDate();

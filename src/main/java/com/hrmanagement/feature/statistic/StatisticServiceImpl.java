@@ -1,5 +1,6 @@
 package com.hrmanagement.feature.statistic;
 
+import com.hrmanagement.feature.leave.LeaveBalanceService;
 import com.hrmanagement.feature.statistic.summary.AttendanceDailySummaryRepository;
 import com.hrmanagement.feature.statistic.summary.MonthlyTotals;
 import org.springframework.stereotype.Service;
@@ -20,12 +21,14 @@ public class StatisticServiceImpl implements StatisticService {
 
     private final AttendanceDailySummaryRepository summaryRepository;
     private final UserRepository userRepository;
+    private final LeaveBalanceService leaveBalanceService;
     private final Clock clock;
 
     public StatisticServiceImpl(AttendanceDailySummaryRepository summaryRepository,
-            UserRepository userRepository, Clock clock) {
+            UserRepository userRepository, LeaveBalanceService leaveBalanceService, Clock clock) {
         this.summaryRepository = summaryRepository;
         this.userRepository = userRepository;
+        this.leaveBalanceService = leaveBalanceService;
         this.clock = clock;
     }
 
@@ -46,7 +49,9 @@ public class StatisticServiceImpl implements StatisticService {
         MonthlyTotals totals = summaryRepository.sumByUserAndRange(
                 userId, target.atDay(1), target.atEndOfMonth());
 
-        // Overtime, paid leave, remaining leave and request count stay null until phases 4 to 6
+        // Remaining leave is per YEAR, the other fields are per month. Overtime, paid leave and the
+        // request count stay null until phases 5 and 6
+        double remainingLeaveHours = leaveBalanceService.getBalance(userId, target.getYear()).remainingHours();
         return new AttendanceStatisticsResponse(
                 userId,
                 target.toString(),
@@ -56,7 +61,7 @@ public class StatisticServiceImpl implements StatisticService {
                 null,
                 null,
                 totals.unpaidLeaveHours(),
-                null,
+                remainingLeaveHours,
                 null,
                 totals.lateCount(),
                 totals.earlyLeaveCount(),
