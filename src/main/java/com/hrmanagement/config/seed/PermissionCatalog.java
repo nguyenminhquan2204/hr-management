@@ -1,4 +1,4 @@
-package com.hrmanagement.config;
+package com.hrmanagement.config.seed;
 
 import java.util.List;
 import java.util.Map;

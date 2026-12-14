@@ -1,5 +1,6 @@
 package com.hrmanagement.config;
 
+import com.hrmanagement.config.properties.AttendanceProperties;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.util.Arrays;

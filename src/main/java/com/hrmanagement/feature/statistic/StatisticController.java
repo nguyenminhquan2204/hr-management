@@ -1,5 +1,6 @@
 package com.hrmanagement.feature.statistic;
 
+import com.hrmanagement.feature.statistic.summary.DailySummaryService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 

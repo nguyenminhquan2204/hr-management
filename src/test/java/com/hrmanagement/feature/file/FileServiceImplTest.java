@@ -13,7 +13,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
 
-import com.hrmanagement.config.FileUploadProperties;
+import com.hrmanagement.config.properties.FileUploadProperties;
 import com.hrmanagement.exception.FileUploadException;
 import com.hrmanagement.feature.file.dto.FileUploadResponse;
 

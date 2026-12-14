@@ -10,7 +10,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 
-import com.hrmanagement.config.AttendanceProperties;
+import com.hrmanagement.config.properties.AttendanceProperties;
 import com.hrmanagement.dto.ResultPaginationDTO;
 import com.hrmanagement.exception.DuplicateResourceException;
 import com.hrmanagement.exception.InvalidRequestException;
@@ -18,7 +18,7 @@ import com.hrmanagement.exception.ResourceNotFoundException;
 import com.hrmanagement.feature.attendance.dto.AttendanceResponse;
 import com.hrmanagement.feature.attendance.dto.CreateAttendanceRequest;
 import com.hrmanagement.feature.attendance.dto.UpdateAttendanceRequest;
-import com.hrmanagement.feature.statistic.RecomputeService;
+import com.hrmanagement.feature.statistic.summary.RecomputeService;
 import com.hrmanagement.feature.user.User;
 import com.hrmanagement.feature.user.UserRepository;
 import com.hrmanagement.util.constant.AttendanceStatusEnum;

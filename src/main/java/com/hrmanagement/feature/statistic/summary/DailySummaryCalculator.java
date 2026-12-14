@@ -1,10 +1,10 @@
-package com.hrmanagement.feature.statistic;
+package com.hrmanagement.feature.statistic.summary;
 
 import java.time.LocalTime;
 
 import org.springframework.stereotype.Component;
 
-import com.hrmanagement.config.AttendanceProperties;
+import com.hrmanagement.config.properties.AttendanceProperties;
 import com.hrmanagement.util.constant.DayTypeEnum;
 
 /**

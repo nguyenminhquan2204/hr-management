@@ -6,7 +6,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.hrmanagement.config.AttendanceProperties;
+import com.hrmanagement.config.properties.AttendanceProperties;
 import com.hrmanagement.exception.InvalidRequestException;
 import com.hrmanagement.util.constant.DayTypeEnum;
 

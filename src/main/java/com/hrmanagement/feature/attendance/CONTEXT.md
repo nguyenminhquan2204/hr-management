@@ -32,10 +32,10 @@ Daily attendance records. Standard CRUD for HR/Admin. Endpoints: `/api/v1/attend
 - `user` (ManyToOne LAZY). `AttendanceRepository` overrides `findById` and `findAll(Pageable)` with
   `@EntityGraph("user")` so the response can read the user name without N+1 queries.
 - `AttendanceProperties` (config) holds the work start time.
-- `statistic.RecomputeService` (interface): called after HR create / update / delete. `AttendanceRepository` is also read by the statistic module.
+- `statistic.summary.RecomputeService` (interface): called after HR create / update / delete. `AttendanceRepository` is also read by the statistic module.
 
 ## RBAC
-Permissions live in `config/PermissionCatalog`. `DatabaseSeeder` seeds a fresh DB; on an existing DB
+Permissions live in `config/seed/PermissionCatalog`. `DatabaseSeeder` seeds a fresh DB; on an existing DB
 `PermissionSynchronizer` adds missing ones and grants them to default roles (needs `app.seed-data=true`). SUPER_ADMIN and HR: full CRUD.
 MANAGER: view only. USER: none. Check-in/out do not use RBAC (API key).
 

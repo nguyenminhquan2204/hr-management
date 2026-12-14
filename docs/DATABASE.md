@@ -402,7 +402,7 @@ private List<Permission> permissions = new ArrayList<>();
 
 ## Sample Data
 
-Source of truth: `PermissionCatalog` (`config/PermissionCatalog.java`). The seeder
+Source of truth: `PermissionCatalog` (`config/seed/PermissionCatalog.java`). The seeder
 (`app.seed-data=true`) creates them on a fresh DB, and `PermissionSynchronizer` adds missing ones to an existing DB.
 
 ### Roles (seeded)

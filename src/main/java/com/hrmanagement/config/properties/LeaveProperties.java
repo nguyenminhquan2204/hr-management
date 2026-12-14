@@ -1,4 +1,4 @@
-package com.hrmanagement.config;
+package com.hrmanagement.config.properties;
 
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.boot.context.properties.ConfigurationProperties;
