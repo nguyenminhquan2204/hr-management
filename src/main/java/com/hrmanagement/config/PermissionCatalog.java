@@ -63,7 +63,10 @@ public final class PermissionCatalog {
             new Entry("VIEW_HOLIDAY", "/api/v1/holidays/{id}", "GET", "HOLIDAY"),
 
             // STATISTIC module
-            new Entry("RECOMPUTE_STATISTICS", "/api/v1/statistics/attendance/recompute", "POST", "STATISTIC"));
+            new Entry("RECOMPUTE_STATISTICS", "/api/v1/statistics/attendance/recompute", "POST", "STATISTIC"),
+            new Entry("VIEW_MY_ATTENDANCE_STATISTICS", "/api/v1/statistics/attendance/me", "GET", "STATISTIC"),
+            new Entry("VIEW_USER_ATTENDANCE_STATISTICS", "/api/v1/statistics/attendance/users/{userId}", "GET",
+                    "STATISTIC"));
 
     /** Role name to permission names (SUPER_ADMIN is handled separately: all permissions). */
     public static final Map<String, List<String>> ROLE_GRANTS = Map.of(
@@ -74,18 +77,21 @@ public final class PermissionCatalog {
                     "CREATE_ATTENDANCE", "UPDATE_ATTENDANCE", "DELETE_ATTENDANCE",
                     "VIEW_ATTENDANCES", "VIEW_ATTENDANCE",
                     "CREATE_HOLIDAY", "UPDATE_HOLIDAY", "DELETE_HOLIDAY", "VIEW_HOLIDAYS", "VIEW_HOLIDAY",
-                    "RECOMPUTE_STATISTICS"),
+                    "RECOMPUTE_STATISTICS",
+                    "VIEW_MY_ATTENDANCE_STATISTICS", "VIEW_USER_ATTENDANCE_STATISTICS"),
             "MANAGER", List.of(
                     "VIEW_USERS", "VIEW_USER",
                     "VIEW_COMPANIES", "VIEW_COMPANY",
                     "VIEW_ROLES", "VIEW_ROLE",
                     "VIEW_ATTENDANCES", "VIEW_ATTENDANCE",
-                    "VIEW_HOLIDAYS", "VIEW_HOLIDAY"),
+                    "VIEW_HOLIDAYS", "VIEW_HOLIDAY",
+                    "VIEW_MY_ATTENDANCE_STATISTICS", "VIEW_USER_ATTENDANCE_STATISTICS"),
             "USER", List.of(
                     "VIEW_USER",
                     "VIEW_COMPANIES", "VIEW_COMPANY",
                     "UPLOAD_FILE",
-                    "VIEW_HOLIDAYS", "VIEW_HOLIDAY"));
+                    "VIEW_HOLIDAYS", "VIEW_HOLIDAY",
+                    "VIEW_MY_ATTENDANCE_STATISTICS"));
 
     private PermissionCatalog() {
     }
