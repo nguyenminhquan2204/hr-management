@@ -123,6 +123,7 @@ feature/
 ├── role/                    # Role CRUD + assign permissions
 ├── permission/              # Permission CRUD + RBAC mapping
 ├── attendance/              # Daily attendance records + API key check-in / check-out (depends on user)
+├── holiday/                 # Public holidays CRUD + WorkCalendar (is a day a working day?), no dependencies
 ├── file/                    # Image upload (avatars, logos), served from /uploads/**
 └── dashboard/               # Summary counts (users, companies, roles, permissions)
 ```
@@ -143,6 +144,8 @@ auth        ← user (authenticate, generate token)
 
 attendance  ← user (ManyToOne: attendance belongs to user)
 
+holiday     ← (no dependencies; WorkCalendar reads AttendanceProperties from config)
+
 Reverse links found in code (circular, see PROJECT-STATUS Deferred Issues):
 user        ← attendance (UserServiceImpl.delete uses AttendanceRepository.softDeleteAllByUserId)
 user        ← auth       (UserServiceImpl.delete uses RefreshTokenRepository.revokeAllByUserId)
@@ -158,6 +161,7 @@ Dependency rules:
 - `user` depends on `role` and `company`
 - `auth` depends on `user`
 - `attendance` depends on `user`
+- `holiday` has no feature dependencies (ADR-005)
 - **No circular dependencies allowed.** Current code breaks this: `user` also uses the `attendance` and `auth` repositories, and `company` uses `UserRepository` (see above)
 
 ---

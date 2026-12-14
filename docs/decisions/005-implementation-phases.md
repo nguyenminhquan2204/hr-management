@@ -54,11 +54,11 @@ Quy tắc chung cho **mọi phase**:
 **Mục tiêu:** hệ thống biết một ngày có phải ngày làm việc hay không.
 
 **Việc cần làm**
-- [ ] Package `feature/holiday/`: entity `Holiday` (`holiday_date`, `name`), repository, service, controller, DTO record.
-- [ ] Unique `holiday_date` cho bản ghi chưa xóa (cùng cách xử lý như `attendances`: index hàm của MySQL, ghi SQL vào `DATABASE.md`).
-- [ ] CRUD `/api/v1/holidays`, danh sách có phân trang và lọc theo năm.
-- [ ] `WorkCalendar` (interface + impl): `isWorkingDay(date)`, `workingDaysBetween(from, to)`, `standardHours()`.
-- [ ] Permission module `HOLIDAY`: ghi cho SUPER_ADMIN, HR; xem cho mọi role.
+- [x] Package `feature/holiday/`: entity `Holiday` (`holiday_date`, `name`), repository, service, controller, DTO record.
+- [x] Unique `holiday_date` cho bản ghi chưa xóa (cùng cách xử lý như `attendances`: index hàm của MySQL, ghi SQL vào `DATABASE.md`).
+- [x] CRUD `/api/v1/holidays`, danh sách có phân trang và lọc theo năm.
+- [x] `WorkCalendar` (interface + impl): `isWorkingDay(date)`, `workingDaysBetween(from, to)`, `standardHours()`.
+- [x] Permission module `HOLIDAY`: ghi cho SUPER_ADMIN, HR; xem cho mọi role.
 
 **API**
 

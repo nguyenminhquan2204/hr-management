@@ -142,7 +142,7 @@ public class TestDataFactory {
      */
     public void deleteAllData() {
         for (String table : List.of("refresh_tokens", "attendances", "user_role",
-                "permission_role", "users", "roles", "permissions", "companies")) {
+                "permission_role", "holidays", "users", "roles", "permissions", "companies")) {
             jdbcTemplate.execute("DELETE FROM " + table);
         }
     }

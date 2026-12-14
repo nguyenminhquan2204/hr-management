@@ -38,6 +38,15 @@
                                   │ UNIQUE(user│  │ role_id    │  │ role_id         │
                                   │ ,work_date)│  └────────────┘  └─────────────────┘
                                   └────────────┘
+
+┌────────────────────┐
+│     holidays       │   Standalone: no foreign keys (ADR-005).
+├────────────────────┤   WorkCalendar reads it to decide if a day is a working day.
+│ id (PK)            │
+│ holiday_date       │   One active row per date (checked in the service).
+│ name               │
+│ + audit cols       │
+└────────────────────┘
 ```
 
 `+ audit cols` = created_at/by, updated_at/by, deleted_at/by (see "Audit Columns").
@@ -47,7 +56,7 @@
 ## Tables
 
 > `created_at` / `updated_at` in the tables below are replaced by the shared audit columns
-> (see "Audit Columns") for users, companies, roles, permissions and attendances.
+> (see "Audit Columns") for users, companies, roles, permissions, attendances and holidays.
 
 ### users
 
@@ -119,6 +128,20 @@ Indexes:
 Indexes:
 - `UNIQUE uk_attendances_user_date ON attendances(user_id, work_date)`: one record per user per day (this also blocks a second check-in or check-out pair on the same day)
 
+### holidays
+
+| Column | Type | Constraints | Description |
+|--------|------|-------------|-------------|
+| id | BIGINT | PK, AUTO_INCREMENT | |
+| holiday_date | DATE | NOT NULL | One whole day (no half days) |
+| name | VARCHAR(255) | NOT NULL | e.g. "National Day" |
+| (audit columns) | | | See "Audit Columns" below |
+
+- One active holiday per date: checked in `HolidayServiceImpl` (409). The entity has no unique constraint, because
+  unique keys would count soft-deleted rows. To back the check up in MySQL 8, apply once on each DB:
+  `CREATE UNIQUE INDEX uk_holidays_active_date ON holidays ((CASE WHEN deleted_at IS NULL THEN holiday_date END));`
+  (not applied by Hibernate, not verified on a real DB).
+
 ### user_role (Join Table)
 
 | Column | Type | Constraints | Description |
@@ -166,7 +189,7 @@ Notes:
 
 ## Audit Columns
 
-`users`, `companies`, `roles`, `permissions` and `attendances` extend `BaseEntity`
+`users`, `companies`, `roles`, `permissions`, `attendances` and `holidays` extend `BaseEntity`
 (`com.hrmanagement.entity.BaseEntity`) and share these columns. Older `created_at` / `updated_at`
 definitions in the tables above now follow this section.
 
@@ -351,23 +374,23 @@ Source of truth: `PermissionCatalog` (`config/PermissionCatalog.java`). The seed
 `DEFAULT_PASSWORD` constant in `DatabaseSeeder` (dev data only, change or disable seeding outside development).
 
 ### Permissions
-26 entries, one per endpoint (`name`, `api_path`, `method`, `module`). Modules: USER, COMPANY, ROLE,
-PERMISSION, FILE, ATTENDANCE. Example: `CREATE_USER` = `/api/v1/users` POST, `VIEW_USER` = `/api/v1/users/{id}` GET.
+31 entries, one per endpoint (`name`, `api_path`, `method`, `module`). Modules: USER, COMPANY, ROLE,
+PERMISSION, FILE, ATTENDANCE, HOLIDAY. Example: `CREATE_USER` = `/api/v1/users` POST, `VIEW_USER` = `/api/v1/users/{id}` GET.
 Public endpoints (`/auth/*`, `/dashboard`, check-in / check-out) have no permission row.
 
 ### Role → Permission Mapping (`PermissionCatalog.ROLE_GRANTS`)
 | Role | Permissions |
 |------|-------------|
 | SUPER_ADMIN | All permissions |
-| HR | CREATE/UPDATE_USER, VIEW_USERS, VIEW_USER, VIEW_COMPANIES, VIEW_COMPANY, UPLOAD_FILE, CREATE/UPDATE/DELETE_ATTENDANCE, VIEW_ATTENDANCES, VIEW_ATTENDANCE |
-| MANAGER | VIEW_USERS, VIEW_USER, VIEW_COMPANIES, VIEW_COMPANY, VIEW_ROLES, VIEW_ROLE, VIEW_ATTENDANCES, VIEW_ATTENDANCE |
-| USER | VIEW_USER, VIEW_COMPANIES, VIEW_COMPANY, UPLOAD_FILE |
+| HR | CREATE/UPDATE_USER, VIEW_USERS, VIEW_USER, VIEW_COMPANIES, VIEW_COMPANY, UPLOAD_FILE, CREATE/UPDATE/DELETE_ATTENDANCE, VIEW_ATTENDANCES, VIEW_ATTENDANCE, CREATE/UPDATE/DELETE_HOLIDAY, VIEW_HOLIDAYS, VIEW_HOLIDAY |
+| MANAGER | VIEW_USERS, VIEW_USER, VIEW_COMPANIES, VIEW_COMPANY, VIEW_ROLES, VIEW_ROLE, VIEW_ATTENDANCES, VIEW_ATTENDANCE, VIEW_HOLIDAYS, VIEW_HOLIDAY |
+| USER | VIEW_USER, VIEW_COMPANIES, VIEW_COMPANY, UPLOAD_FILE, VIEW_HOLIDAYS, VIEW_HOLIDAY |
 
 ---
 
 ## Migration Notes
 
-- **Total tables: 8** — users, companies, roles, permissions, user_role, permission_role, refresh_tokens, attendances
+- **Total tables: 9** — users, companies, roles, permissions, user_role, permission_role, refresh_tokens, attendances, holidays
 - Schema managed by Hibernate `ddl-auto`:
   - `application.example.yml` and `application-test.example.yaml` set `ddl-auto: update`. No dev / prod profile files exist in the repo.
   - For production use `validate` or versioned migrations

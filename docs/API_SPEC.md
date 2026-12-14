@@ -1056,6 +1056,66 @@ Missing `file` or `folder` parameter has no dedicated handler, so the catch-all 
 
 ---
 
+## 9. Holidays
+
+Public holidays (one whole day each). Used by `WorkCalendar` to decide if a day is a working day
+(a day is a working day when it is in `app.attendance.working-days` and is not a holiday).
+Read: every role. Write: HR, SUPER_ADMIN.
+
+### GET /holidays 🔒
+
+**Query:** `year` (optional, 1 to 9999, else 400), `page`, `size`, `sort` (default sort: `holidayDate,asc`).
+
+**Success Response (200):** `data` is `{ meta, result[] }`, message "Holidays retrieved successfully".
+
+### GET /holidays/{id} 🔒
+
+**Success Response (200):**
+```json
+{
+  "statusCode": 200,
+  "data": {
+    "id": 1,
+    "holidayDate": "2026-09-02",
+    "name": "National Day",
+    "createdAt": "2026-12-14T10:00:00Z",
+    "updatedAt": "2026-12-14T10:00:00Z"
+  },
+  "message": "Holiday retrieved successfully"
+}
+```
+
+**Errors:** 404 Holiday not found.
+
+### POST /holidays 🔒
+
+**Request Body:** `{ "holidayDate": "2026-09-02", "name": "National Day" }`
+
+**Success Response (201):** same structure as GET /{id}, message "Holiday created successfully".
+
+| Status | When |
+|--------|------|
+| 400 | Missing or invalid `holidayDate` (format `yyyy-MM-dd`), blank `name`, name over 255 characters |
+| 409 | A holiday already exists on this date |
+
+### PUT /holidays 🔒
+
+**Request Body:** `{ "id": 1, "holidayDate": "2026-09-02", "name": "National Day" }`
+
+**Success Response (200):** same structure as GET /{id}.
+
+| Status | When |
+|--------|------|
+| 400 | Missing `id`, missing date, blank name |
+| 404 | Holiday not found |
+| 409 | The date belongs to another holiday |
+
+### DELETE /holidays/{id} 🔒
+
+Soft delete. **Errors:** 404 Holiday not found.
+
+---
+
 ## Error Response Format
 
 All errors follow this structure:
@@ -1126,3 +1186,8 @@ values still held by soft deleted rows), 405 unsupported method, 400 unreadable 
 | PUT | /attendances | 🔒 | Update attendance |
 | DELETE | /attendances/{id} | 🔒 | Delete attendance |
 | POST | /files | 🔒 | Upload file (avatar / logo) |
+| GET | /holidays | 🔒 | List holidays (filter `year`) |
+| GET | /holidays/{id} | 🔒 | Get holiday |
+| POST | /holidays | 🔒 | Create holiday |
+| PUT | /holidays | 🔒 | Update holiday |
+| DELETE | /holidays/{id} | 🔒 | Delete holiday |

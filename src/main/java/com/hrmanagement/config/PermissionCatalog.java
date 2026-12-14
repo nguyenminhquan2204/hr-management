@@ -53,7 +53,14 @@ public final class PermissionCatalog {
             new Entry("UPDATE_ATTENDANCE", "/api/v1/attendances", "PUT", "ATTENDANCE"),
             new Entry("DELETE_ATTENDANCE", "/api/v1/attendances/{id}", "DELETE", "ATTENDANCE"),
             new Entry("VIEW_ATTENDANCES", "/api/v1/attendances", "GET", "ATTENDANCE"),
-            new Entry("VIEW_ATTENDANCE", "/api/v1/attendances/{id}", "GET", "ATTENDANCE"));
+            new Entry("VIEW_ATTENDANCE", "/api/v1/attendances/{id}", "GET", "ATTENDANCE"),
+
+            // HOLIDAY module
+            new Entry("CREATE_HOLIDAY", "/api/v1/holidays", "POST", "HOLIDAY"),
+            new Entry("UPDATE_HOLIDAY", "/api/v1/holidays", "PUT", "HOLIDAY"),
+            new Entry("DELETE_HOLIDAY", "/api/v1/holidays/{id}", "DELETE", "HOLIDAY"),
+            new Entry("VIEW_HOLIDAYS", "/api/v1/holidays", "GET", "HOLIDAY"),
+            new Entry("VIEW_HOLIDAY", "/api/v1/holidays/{id}", "GET", "HOLIDAY"));
 
     /** Role name to permission names (SUPER_ADMIN is handled separately: all permissions). */
     public static final Map<String, List<String>> ROLE_GRANTS = Map.of(
@@ -62,16 +69,19 @@ public final class PermissionCatalog {
                     "VIEW_COMPANIES", "VIEW_COMPANY",
                     "UPLOAD_FILE",
                     "CREATE_ATTENDANCE", "UPDATE_ATTENDANCE", "DELETE_ATTENDANCE",
-                    "VIEW_ATTENDANCES", "VIEW_ATTENDANCE"),
+                    "VIEW_ATTENDANCES", "VIEW_ATTENDANCE",
+                    "CREATE_HOLIDAY", "UPDATE_HOLIDAY", "DELETE_HOLIDAY", "VIEW_HOLIDAYS", "VIEW_HOLIDAY"),
             "MANAGER", List.of(
                     "VIEW_USERS", "VIEW_USER",
                     "VIEW_COMPANIES", "VIEW_COMPANY",
                     "VIEW_ROLES", "VIEW_ROLE",
-                    "VIEW_ATTENDANCES", "VIEW_ATTENDANCE"),
+                    "VIEW_ATTENDANCES", "VIEW_ATTENDANCE",
+                    "VIEW_HOLIDAYS", "VIEW_HOLIDAY"),
             "USER", List.of(
                     "VIEW_USER",
                     "VIEW_COMPANIES", "VIEW_COMPANY",
-                    "UPLOAD_FILE"));
+                    "UPLOAD_FILE",
+                    "VIEW_HOLIDAYS", "VIEW_HOLIDAY"));
 
     private PermissionCatalog() {
     }
