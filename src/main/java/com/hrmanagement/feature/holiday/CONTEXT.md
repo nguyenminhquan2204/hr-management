@@ -14,6 +14,7 @@ Public holidays and the work calendar (ADR-005 phase 1). Endpoints: `/api/v1/hol
 - `isHoliday(date)`: true even on a weekend.
 - `workingDaysBetween(from, to)`: both ends included, oldest first, one DB query for the whole range.
   Throws `InvalidRequestException` when `from` is after `to`.
+- `dayTypesBetween(from, to)`: day type of every day (WORKDAY / WEEKEND / HOLIDAY, holiday wins), one query. Used by the daily summary job.
 - `standardHours()`: from `AttendanceProperties.standardHours()` (default 8.0).
 - Times use `LocalDate` (no time zone), like the attendance module.
 
@@ -26,4 +27,4 @@ Module `HOLIDAY` in `config/PermissionCatalog`. SUPER_ADMIN and HR: full CRUD. M
 ## Not built yet
 - Half-day holidays
 - Bulk import of a year of holidays
-- Recompute of daily summaries when a holiday changes (phase 2, via `RecomputeService`)
+- Recompute of daily summaries when a holiday is added or removed (ADR-005 6.3, not wired yet)

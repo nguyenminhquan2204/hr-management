@@ -18,6 +18,7 @@ import com.hrmanagement.exception.ResourceNotFoundException;
 import com.hrmanagement.feature.attendance.dto.AttendanceResponse;
 import com.hrmanagement.feature.attendance.dto.CreateAttendanceRequest;
 import com.hrmanagement.feature.attendance.dto.UpdateAttendanceRequest;
+import com.hrmanagement.feature.statistic.RecomputeService;
 import com.hrmanagement.feature.user.User;
 import com.hrmanagement.feature.user.UserRepository;
 import com.hrmanagement.util.constant.AttendanceStatusEnum;
@@ -50,13 +51,17 @@ class AttendanceServiceImplTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private RecomputeService recomputeService;
+
     private AttendanceServiceImpl attendanceService;
 
     @BeforeEach
     void setUp() {
         // Real properties object: default work start time is 09:00
         attendanceService = new AttendanceServiceImpl(
-                attendanceRepository, userRepository, new AttendanceProperties(), Clock.systemDefaultZone());
+                attendanceRepository, userRepository, new AttendanceProperties(), Clock.systemDefaultZone(),
+                recomputeService);
     }
 
     // ========== create ==========
@@ -78,6 +83,8 @@ class AttendanceServiceImplTest {
         assertThat(response.userId()).isEqualTo(1L);
         assertThat(response.userName()).isEqualTo("Alice");
         assertThat(response.status()).isEqualTo(AttendanceStatusEnum.PRESENT);
+        // Statistics are refreshed for the created day (the service itself decides if it is past)
+        verify(recomputeService).recomputeIfPast(1L, DAY);
     }
 
     @Test
@@ -224,6 +231,7 @@ class AttendanceServiceImplTest {
         assertThat(response.checkInTime()).isEqualTo(LocalTime.of(10, 0));
         assertThat(response.checkOutTime()).isEqualTo(LocalTime.of(18, 0));
         assertThat(response.status()).isEqualTo(AttendanceStatusEnum.LATE);
+        verify(recomputeService).recomputeIfPast(1L, DAY);
     }
 
     @Test
@@ -254,7 +262,7 @@ class AttendanceServiceImplTest {
     @DisplayName("delete - success: soft-deletes the record and does not remove the row")
     void delete_success_softDeletesRecord() {
         TestDataFactory.actAsUser(42L);
-        Attendance entity = new Attendance();
+        Attendance entity = buildAttendance(5L, buildUser(1L, "Alice"));
         when(attendanceRepository.findById(5L)).thenReturn(java.util.Optional.of(entity));
 
         attendanceService.delete(5L);
@@ -264,6 +272,7 @@ class AttendanceServiceImplTest {
         assertThat(entity.isDeleted()).isTrue();
         assertThat(entity.getDeletedBy()).isEqualTo(42L);
         verify(attendanceRepository, never()).deleteById(anyLong());
+        verify(recomputeService).recomputeIfPast(1L, DAY);
     }
 
     @Test

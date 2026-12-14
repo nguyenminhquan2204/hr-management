@@ -4,9 +4,12 @@ import org.springframework.stereotype.Service;
 
 import com.hrmanagement.config.AttendanceProperties;
 import com.hrmanagement.exception.InvalidRequestException;
+import com.hrmanagement.util.constant.DayTypeEnum;
 
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -42,6 +45,23 @@ public class WorkCalendarImpl implements WorkCalendar {
                 .filter(this::isWorkingWeekday)
                 .filter(day -> !holidays.contains(day))
                 .toList();
+    }
+
+    @Override
+    public Map<LocalDate, DayTypeEnum> dayTypesBetween(LocalDate from, LocalDate to) {
+        if (from.isAfter(to)) {
+            throw new InvalidRequestException("'from' date must not be after 'to' date");
+        }
+        Set<LocalDate> holidays = Set.copyOf(holidayRepository.findHolidayDatesBetween(from, to));
+        Map<LocalDate, DayTypeEnum> types = new HashMap<>();
+        for (LocalDate day = from; !day.isAfter(to); day = day.plusDays(1)) {
+            if (holidays.contains(day)) {
+                types.put(day, DayTypeEnum.HOLIDAY);
+            } else {
+                types.put(day, isWorkingWeekday(day) ? DayTypeEnum.WORKDAY : DayTypeEnum.WEEKEND);
+            }
+        }
+        return types;
     }
 
     @Override

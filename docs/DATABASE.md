@@ -47,6 +47,23 @@
 │ name               │
 │ + audit cols       │
 └────────────────────┘
+
+┌─────────────────────────────┐
+│ attendance_daily_summaries  │   Written by the end-of-day job (derived data,
+├─────────────────────────────┤   no audit columns, no soft delete).
+│ id (PK)                     │
+│ user_id (FK) ──► users      │   N:1
+│ work_date                   │
+│ day_type                    │   WORKDAY / WEEKEND / HOLIDAY
+│ worked_hours                │
+│ overtime_hours              │
+│ paid_leave_hours            │
+│ unpaid_leave_hours          │
+│ is_late / is_early_leave /  │
+│ is_incomplete               │
+│ computed_at                 │
+│ UNIQUE(user_id, work_date)  │
+└─────────────────────────────┘
 ```
 
 `+ audit cols` = created_at/by, updated_at/by, deleted_at/by (see "Audit Columns").
@@ -142,6 +159,33 @@ Indexes:
   `CREATE UNIQUE INDEX uk_holidays_active_date ON holidays ((CASE WHEN deleted_at IS NULL THEN holiday_date END));`
   (not applied by Hibernate, not verified on a real DB).
 
+### attendance_daily_summaries
+
+One row per user per day, written by the end-of-day job (`DailySummaryJob`) and by `POST /statistics/attendance/recompute`.
+All durations are in **working hours** (DOUBLE, rounded to 4 decimals).
+
+| Column | Type | Constraints | Description |
+|--------|------|-------------|-------------|
+| id | BIGINT | PK, AUTO_INCREMENT | |
+| user_id | BIGINT | FK → users(id), NOT NULL | Lazy ManyToOne |
+| work_date | DATE | NOT NULL | |
+| day_type | VARCHAR(20) | NOT NULL | `@Enumerated(STRING)`: WORKDAY, WEEKEND, HOLIDAY (HOLIDAY wins over WEEKEND) |
+| worked_hours | DOUBLE | NOT NULL | Time inside the shift minus the break; needs both check-in and check-out |
+| overtime_hours | DOUBLE | NOT NULL | Always 0 until the overtime phase |
+| paid_leave_hours | DOUBLE | NOT NULL | Always 0 until the leave phase |
+| unpaid_leave_hours | DOUBLE | NOT NULL | Missing hours of a working day (phase 2: standard hours minus worked) |
+| is_late | BOOLEAN | NOT NULL | Check-in after the shift start (working days only) |
+| is_early_leave | BOOLEAN | NOT NULL | Check-out before the shift end (working days only) |
+| is_incomplete | BOOLEAN | NOT NULL | Only one of check-in / check-out, or check-out before check-in |
+| computed_at | DATETIME(6) | NOT NULL | Last time this row was computed |
+
+Indexes:
+- `UNIQUE uk_daily_summary_user_date ON attendance_daily_summaries(user_id, work_date)`
+
+- Derived data: it can be recomputed at any time, so it does NOT extend `BaseEntity` (same kind of exception as `refresh_tokens`). Rows are overwritten (upsert), never soft-deleted.
+- No row for days before the user's account was created, and none for users that are soft-deleted.
+- Old rows stay when a user is soft-deleted. Tests must delete this table before `users` (foreign key).
+
 ### user_role (Join Table)
 
 | Column | Type | Constraints | Description |
@@ -209,7 +253,7 @@ definitions in the tables above now follow this section.
   To show a name, join `users` on the id.
 - Columns are nullable so `ddl-auto: update` can add them to tables that already have rows.
   Existing rows keep NULL in the new columns.
-- `refresh_tokens` and the join tables (`user_role`, `permission_role`) are NOT audited.
+- `refresh_tokens`, `attendance_daily_summaries` and the join tables (`user_role`, `permission_role`) are NOT audited.
   `refresh_tokens` keeps `created_at` only and stays hard-deleted by the cleanup job.
 
 ### Soft delete
@@ -374,15 +418,15 @@ Source of truth: `PermissionCatalog` (`config/PermissionCatalog.java`). The seed
 `DEFAULT_PASSWORD` constant in `DatabaseSeeder` (dev data only, change or disable seeding outside development).
 
 ### Permissions
-31 entries, one per endpoint (`name`, `api_path`, `method`, `module`). Modules: USER, COMPANY, ROLE,
-PERMISSION, FILE, ATTENDANCE, HOLIDAY. Example: `CREATE_USER` = `/api/v1/users` POST, `VIEW_USER` = `/api/v1/users/{id}` GET.
+32 entries, one per endpoint (`name`, `api_path`, `method`, `module`). Modules: USER, COMPANY, ROLE,
+PERMISSION, FILE, ATTENDANCE, HOLIDAY, STATISTIC. Example: `CREATE_USER` = `/api/v1/users` POST, `VIEW_USER` = `/api/v1/users/{id}` GET.
 Public endpoints (`/auth/*`, `/dashboard`, check-in / check-out) have no permission row.
 
 ### Role → Permission Mapping (`PermissionCatalog.ROLE_GRANTS`)
 | Role | Permissions |
 |------|-------------|
 | SUPER_ADMIN | All permissions |
-| HR | CREATE/UPDATE_USER, VIEW_USERS, VIEW_USER, VIEW_COMPANIES, VIEW_COMPANY, UPLOAD_FILE, CREATE/UPDATE/DELETE_ATTENDANCE, VIEW_ATTENDANCES, VIEW_ATTENDANCE, CREATE/UPDATE/DELETE_HOLIDAY, VIEW_HOLIDAYS, VIEW_HOLIDAY |
+| HR | CREATE/UPDATE_USER, VIEW_USERS, VIEW_USER, VIEW_COMPANIES, VIEW_COMPANY, UPLOAD_FILE, CREATE/UPDATE/DELETE_ATTENDANCE, VIEW_ATTENDANCES, VIEW_ATTENDANCE, CREATE/UPDATE/DELETE_HOLIDAY, VIEW_HOLIDAYS, VIEW_HOLIDAY, RECOMPUTE_STATISTICS |
 | MANAGER | VIEW_USERS, VIEW_USER, VIEW_COMPANIES, VIEW_COMPANY, VIEW_ROLES, VIEW_ROLE, VIEW_ATTENDANCES, VIEW_ATTENDANCE, VIEW_HOLIDAYS, VIEW_HOLIDAY |
 | USER | VIEW_USER, VIEW_COMPANIES, VIEW_COMPANY, UPLOAD_FILE, VIEW_HOLIDAYS, VIEW_HOLIDAY |
 
@@ -390,7 +434,7 @@ Public endpoints (`/auth/*`, `/dashboard`, check-in / check-out) have no permiss
 
 ## Migration Notes
 
-- **Total tables: 9** — users, companies, roles, permissions, user_role, permission_role, refresh_tokens, attendances, holidays
+- **Total tables: 10** — users, companies, roles, permissions, user_role, permission_role, refresh_tokens, attendances, holidays, attendance_daily_summaries
 - Schema managed by Hibernate `ddl-auto`:
   - `application.example.yml` and `application-test.example.yaml` set `ddl-auto: update`. No dev / prod profile files exist in the repo.
   - For production use `validate` or versioned migrations

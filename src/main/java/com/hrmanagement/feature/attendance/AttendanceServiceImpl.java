@@ -16,6 +16,7 @@ import com.hrmanagement.security.SecurityUtil;
 import com.hrmanagement.feature.attendance.dto.AttendanceResponse;
 import com.hrmanagement.feature.attendance.dto.CreateAttendanceRequest;
 import com.hrmanagement.feature.attendance.dto.UpdateAttendanceRequest;
+import com.hrmanagement.feature.statistic.RecomputeService;
 import com.hrmanagement.feature.user.User;
 import com.hrmanagement.feature.user.UserRepository;
 import com.hrmanagement.util.constant.AttendanceStatusEnum;
@@ -33,15 +34,18 @@ public class AttendanceServiceImpl implements AttendanceService {
     private final UserRepository userRepository;
     private final AttendanceProperties attendanceProperties;
     private final Clock clock;
+    private final RecomputeService recomputeService;
 
     public AttendanceServiceImpl(AttendanceRepository attendanceRepository,
             UserRepository userRepository,
             AttendanceProperties attendanceProperties,
-            Clock clock) {
+            Clock clock,
+            RecomputeService recomputeService) {
         this.attendanceRepository = attendanceRepository;
         this.userRepository = userRepository;
         this.attendanceProperties = attendanceProperties;
         this.clock = clock;
+        this.recomputeService = recomputeService;
     }
 
     @Override
@@ -64,6 +68,8 @@ public class AttendanceServiceImpl implements AttendanceService {
         Attendance saved = attendanceRepository.save(attendance);
         log.info("Attendance created: id={}, userId={}, date={}",
                 saved.getId(), user.getId(), saved.getWorkDate());
+        // HR edit of a past day: refresh that day's statistics (today is left to the end-of-day job)
+        recomputeService.recomputeIfPast(user.getId(), saved.getWorkDate());
         return AttendanceResponse.fromEntity(saved);
     }
 
@@ -76,7 +82,9 @@ public class AttendanceServiceImpl implements AttendanceService {
         validateTimes(request.checkInTime(), request.checkOutTime());
         applyTimesAndStatus(attendance, request.checkInTime(), request.checkOutTime(), request.status());
 
-        return AttendanceResponse.fromEntity(attendanceRepository.save(attendance));
+        Attendance saved = attendanceRepository.save(attendance);
+        recomputeService.recomputeIfPast(saved.getUser().getId(), saved.getWorkDate());
+        return AttendanceResponse.fromEntity(saved);
     }
 
     @Override
@@ -102,6 +110,7 @@ public class AttendanceServiceImpl implements AttendanceService {
                 .orElseThrow(() -> new ResourceNotFoundException("Attendance", "id", id));
         // Soft delete: row stays in DB, hidden by @SQLRestriction, deleted_by comes from the caller
         entity.softDelete(SecurityUtil.getCurrentUserId().orElse(null));
+        recomputeService.recomputeIfPast(entity.getUser().getId(), entity.getWorkDate());
     }
 
     @Override

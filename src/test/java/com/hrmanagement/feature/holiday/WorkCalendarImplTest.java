@@ -8,11 +8,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.hrmanagement.config.AttendanceProperties;
 import com.hrmanagement.exception.InvalidRequestException;
+import com.hrmanagement.util.constant.DayTypeEnum;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -148,6 +150,33 @@ class WorkCalendarImplTest {
         WorkCalendarImpl calendar = calendar();
 
         assertThatThrownBy(() -> calendar.workingDaysBetween(SUNDAY, MONDAY))
+                .isInstanceOf(InvalidRequestException.class);
+    }
+
+    // ========== dayTypesBetween ==========
+
+    @Test
+    @DisplayName("dayTypesBetween - WORKDAY, WEEKEND and HOLIDAY; a holiday on a weekend is HOLIDAY")
+    void dayTypesBetween_mixedRange() {
+        LocalDate wednesday = MONDAY.plusDays(2);
+        when(holidayRepository.findHolidayDatesBetween(MONDAY, SUNDAY))
+                .thenReturn(List.of(wednesday, SATURDAY));
+
+        Map<LocalDate, DayTypeEnum> types = calendar().dayTypesBetween(MONDAY, SUNDAY);
+
+        assertThat(types).hasSize(7);
+        assertThat(types.get(MONDAY)).isEqualTo(DayTypeEnum.WORKDAY);
+        assertThat(types.get(wednesday)).isEqualTo(DayTypeEnum.HOLIDAY);
+        assertThat(types.get(SATURDAY)).isEqualTo(DayTypeEnum.HOLIDAY);
+        assertThat(types.get(SUNDAY)).isEqualTo(DayTypeEnum.WEEKEND);
+    }
+
+    @Test
+    @DisplayName("dayTypesBetween - 400: from after to")
+    void dayTypesBetween_fromAfterTo_throws() {
+        WorkCalendarImpl calendar = calendar();
+
+        assertThatThrownBy(() -> calendar.dayTypesBetween(SUNDAY, MONDAY))
                 .isInstanceOf(InvalidRequestException.class);
     }
 

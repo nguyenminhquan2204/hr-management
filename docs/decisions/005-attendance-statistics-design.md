@@ -216,10 +216,10 @@ Index: `(user_id, work_date)`.
 | user_id | BIGINT FK, NOT NULL | |
 | work_date | DATE, NOT NULL | `UNIQUE (user_id, work_date)` |
 | day_type | VARCHAR(20) | `WORKDAY`, `WEEKEND`, `HOLIDAY` |
-| worked_minutes | INT, NOT NULL | 3.1 |
-| overtime_minutes | INT, NOT NULL | 3.4 |
-| paid_leave_minutes | INT, NOT NULL | Phần thực sự trừ phép |
-| unpaid_leave_minutes | INT, NOT NULL | Gồm cả ngày bị tính nghỉ không lương |
+| worked_hours | DOUBLE, NOT NULL | 3.1 (đã code phase 2, đơn vị giờ) |
+| overtime_hours | DOUBLE, NOT NULL | 3.4 |
+| paid_leave_hours | DOUBLE, NOT NULL | Phần thực sự trừ phép |
+| unpaid_leave_hours | DOUBLE, NOT NULL | Gồm cả ngày bị tính nghỉ không lương |
 | is_late / is_early_leave / is_incomplete | BOOLEAN, NOT NULL | |
 | computed_at | DATETIME(6), NOT NULL | Lần tính gần nhất |
 

@@ -37,7 +37,7 @@ Quy tắc chung cho **mọi phase**:
 **Việc cần làm**
 - [x] Mở rộng `AttendanceProperties` (`config/`): `workEndTime`, `breakStartTime`, `breakEndTime`, `workingDays` (`Set<DayOfWeek>`), `summaryCron`.
 - [x] Tạo `LeaveProperties` (`app.leave.*`): `annualHours`, `hourStep`.
-- [x] Hàm kiểm tra khi khởi động: `work-start < break-start < break-end < work-end`, `workingDays` không rỗng, `minuteStep > 0`. Sai thì ném lỗi, app không chạy.
+- [x] Hàm kiểm tra khi khởi động: `work-start < break-start < break-end < work-end`, `workingDays` không rỗng, `hourStep > 0`. Sai thì ném lỗi, app không chạy.
 - [x] Thêm hàm tiện ích tính `standardHours()` (mặc định 8).
 - [x] Cập nhật `application.example.yml` với các biến môi trường (xem mục 2 của file thiết kế).
 
@@ -81,13 +81,13 @@ Quy tắc chung cho **mọi phase**:
 **Mục tiêu:** cuối mỗi ngày, hệ thống tính và ghi số liệu chấm công từng người vào DB.
 
 **Việc cần làm**
-- [ ] Package `feature/statistic/`: entity `AttendanceDailySummary` (không `BaseEntity`, xem mục 5.5 file thiết kế), unique `(user_id, work_date)`.
-- [ ] `DailySummaryCalculator` (hàm thuần): nhận check-in/out, loại ngày, config, trả `worked`, `late`, `early`, `incomplete`, `unpaid` (phase này `unpaid = S trừ worked` trên ngày làm việc).
-- [ ] `DailySummaryService.compute(userId, date)` và `computeRange(...)`: lấy attendance, hỏi `WorkCalendar`, gọi calculator, upsert.
-- [ ] `DailySummaryJob`: `@Scheduled(cron = "${app.attendance.summary-cron}")`. Lặp user chưa xóa theo lô, một user lỗi thì log và bỏ qua, bù ngày bị lỡ, idempotent. Chỉ tạo bản ghi từ ngày tạo tài khoản.
-- [ ] `POST /api/v1/statistics/attendance/recompute` (body: `userId` tùy chọn, `from`, `to`). Giới hạn tối đa 366 ngày mỗi lần gọi.
-- [ ] Khi HR tạo, sửa, xóa attendance của ngày đã qua: gọi tính lại ngày đó (qua interface `RecomputeService`, không để `attendance` phụ thuộc repository của `statistic`).
-- [ ] Permission module `STATISTIC`: `RECOMPUTE_STATISTICS` cho HR, SUPER_ADMIN.
+- [x] Package `feature/statistic/`: entity `AttendanceDailySummary` (không `BaseEntity`, xem mục 5.5 file thiết kế), unique `(user_id, work_date)`.
+- [x] `DailySummaryCalculator` (hàm thuần): nhận check-in/out, loại ngày, config, trả `worked`, `late`, `early`, `incomplete`, `unpaid` (phase này `unpaid = S trừ worked` trên ngày làm việc).
+- [x] `DailySummaryService.recompute(userId, from, to)` và `computeMissingDays()` (cùng `DailySummaryBatchProcessor` xử lý từng lô): lấy attendance, hỏi `WorkCalendar`, gọi calculator, upsert.
+- [x] `DailySummaryJob`: `@Scheduled(cron = "${app.attendance.summary-cron}")`. Lặp user chưa xóa theo lô, một user lỗi thì log và bỏ qua, bù ngày bị lỡ, idempotent. Chỉ tạo bản ghi từ ngày tạo tài khoản.
+- [x] `POST /api/v1/statistics/attendance/recompute` (body: `userId` tùy chọn, `from`, `to`). Giới hạn tối đa 366 ngày mỗi lần gọi, `to` phải trước hôm nay (hôm nay do cron lo). Đã code.
+- [x] Khi HR tạo, sửa, xóa attendance của ngày đã qua: gọi tính lại ngày đó (qua interface `RecomputeService`, không để `attendance` phụ thuộc repository của `statistic`).
+- [x] Permission module `STATISTIC`: `RECOMPUTE_STATISTICS` cho HR, SUPER_ADMIN.
 
 **Schema:** `attendance_daily_summaries` (mục 5.5).
 
