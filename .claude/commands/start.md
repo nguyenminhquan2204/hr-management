@@ -4,7 +4,7 @@ Start of a new coding session. Read context before doing anything.
 - Read `CLAUDE.md` → project overview and file references
 - Read `docs/PROJECT-STATUS.md` → current progress, warnings, next tasks
 
-## Read These (only when needed)
+## Read These
 - `docs/PROJECT-RULES.md` → ONLY if this is your first session OR you're about to write/modify code
 - `docs/ARCHITECTURE.md` → ONLY if task involves cross-module work or new feature
 - `docs/DATABASE.md` → ONLY if task involves entity/schema changes
