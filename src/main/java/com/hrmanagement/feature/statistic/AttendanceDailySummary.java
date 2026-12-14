@@ -1,4 +1,4 @@
-package com.hrmanagement.feature.statistic.summary;
+package com.hrmanagement.feature.statistic;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

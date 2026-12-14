@@ -1,4 +1,4 @@
-package com.hrmanagement.config.properties;
+package com.hrmanagement.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;

@@ -129,22 +129,6 @@ feature/
 └── dashboard/               # Summary counts (users, companies, roles, permissions)
 ```
 
-Large features may group related classes in a sub-package. Controller, `*Service`, `*ServiceImpl` and `dto/` stay at the feature root:
-
-```
-feature/statistic/
-├── StatisticController, StatisticService, StatisticServiceImpl, dto/   # read API
-└── summary/    # AttendanceDailySummary (+ repository, MonthlyTotals), calculator, batch processor, job, DailySummaryService, RecomputeService
-```
-
-### Config Package Structure
-
-```
-config/              # Spring beans: SecurityConfig, JwtConfig, OpenAPIConfig, WebMvcConfig, JpaAuditingConfig, ClockConfig, ScheduledTasks
-├── properties/      # @ConfigurationProperties (Attendance, Leave, FileUpload) + DayOfWeekConverter
-└── seed/            # DatabaseSeeder, PermissionCatalog, PermissionSynchronizer
-```
-
 ### Feature Dependencies
 
 ```

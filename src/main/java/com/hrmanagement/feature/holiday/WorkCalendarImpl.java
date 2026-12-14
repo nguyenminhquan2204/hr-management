@@ -2,7 +2,7 @@ package com.hrmanagement.feature.holiday;
 
 import org.springframework.stereotype.Service;
 
-import com.hrmanagement.config.properties.AttendanceProperties;
+import com.hrmanagement.config.AttendanceProperties;
 import com.hrmanagement.exception.InvalidRequestException;
 import com.hrmanagement.util.constant.DayTypeEnum;
 

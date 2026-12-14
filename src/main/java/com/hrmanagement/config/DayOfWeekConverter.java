@@ -1,4 +1,4 @@
-package com.hrmanagement.config.properties;
+package com.hrmanagement.config;
 
 import java.time.DayOfWeek;
 import java.util.Locale;

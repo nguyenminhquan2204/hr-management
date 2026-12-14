@@ -1,4 +1,4 @@
-package com.hrmanagement.feature.statistic.summary;
+package com.hrmanagement.feature.statistic;
 
 /** Numbers for one user and one day. All durations are in working hours. */
 public record DailySummaryResult(

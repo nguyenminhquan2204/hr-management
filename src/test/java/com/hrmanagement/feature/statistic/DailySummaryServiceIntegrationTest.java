@@ -1,4 +1,4 @@
-package com.hrmanagement.feature.statistic.summary;
+package com.hrmanagement.feature.statistic;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

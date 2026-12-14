@@ -1,4 +1,4 @@
-package com.hrmanagement.config.seed;
+package com.hrmanagement.config;
 
 import java.util.ArrayList;
 import java.util.List;

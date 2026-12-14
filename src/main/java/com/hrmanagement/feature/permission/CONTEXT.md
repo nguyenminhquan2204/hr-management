@@ -18,7 +18,7 @@ can work until this module exists.
 - **Audit and soft delete via `BaseEntity`**: timestamps and `*_by` columns are filled by Spring Data
   auditing (an older version used `@PrePersist` / `@PreUpdate`). `delete()` is a soft delete, and the
   `(api_path, method)` unique key still counts deleted rows (re-creating it returns 409).
-- **Default permissions live in `config/seed/PermissionCatalog`** (26 entries). `DatabaseSeeder` and
+- **Default permissions live in `config/PermissionCatalog`** (26 entries). `DatabaseSeeder` and
   `PermissionSynchronizer` read it. Permissions created through this API do not reload the RBAC cache
   (`PermissionAuthorizationManager.loadCache()` runs only at startup and in the synchronizer).
 - **PUT without path variable** (`PUT /api/v1/permissions`): The `id` is in the request body

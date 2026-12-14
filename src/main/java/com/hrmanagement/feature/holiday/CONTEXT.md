@@ -22,7 +22,7 @@ Public holidays and the work calendar (ADR-005 phase 1). Endpoints: `/api/v1/hol
 - None on other features. `AttendanceProperties` (config) holds the working days and shift.
 
 ## RBAC
-Module `HOLIDAY` in `config/seed/PermissionCatalog`. SUPER_ADMIN and HR: full CRUD. MANAGER and USER: view only.
+Module `HOLIDAY` in `config/PermissionCatalog`. SUPER_ADMIN and HR: full CRUD. MANAGER and USER: view only.
 
 ## Not built yet
 - Half-day holidays

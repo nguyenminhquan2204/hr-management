@@ -7,7 +7,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.hrmanagement.config.properties.AttendanceProperties;
+import com.hrmanagement.config.AttendanceProperties;
 import com.hrmanagement.exception.InvalidRequestException;
 import com.hrmanagement.exception.ResourceNotFoundException;
 import com.hrmanagement.feature.attendance.dto.AttendanceResponse;
@@ -43,7 +43,7 @@ class AttendanceCheckInServiceTest {
     private UserRepository userRepository;
 
     @Mock
-    private com.hrmanagement.feature.statistic.summary.RecomputeService recomputeService;
+    private com.hrmanagement.feature.statistic.RecomputeService recomputeService;
 
     private AttendanceServiceImpl service;
     private User user;

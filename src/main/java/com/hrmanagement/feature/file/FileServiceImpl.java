@@ -8,7 +8,7 @@ import java.time.Instant;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.hrmanagement.config.properties.FileUploadProperties;
+import com.hrmanagement.config.FileUploadProperties;
 import com.hrmanagement.exception.FileUploadException;
 import com.hrmanagement.feature.file.dto.FileUploadResponse;
 
