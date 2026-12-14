@@ -60,7 +60,10 @@ public final class PermissionCatalog {
             new Entry("UPDATE_HOLIDAY", "/api/v1/holidays", "PUT", "HOLIDAY"),
             new Entry("DELETE_HOLIDAY", "/api/v1/holidays/{id}", "DELETE", "HOLIDAY"),
             new Entry("VIEW_HOLIDAYS", "/api/v1/holidays", "GET", "HOLIDAY"),
-            new Entry("VIEW_HOLIDAY", "/api/v1/holidays/{id}", "GET", "HOLIDAY"));
+            new Entry("VIEW_HOLIDAY", "/api/v1/holidays/{id}", "GET", "HOLIDAY"),
+
+            // STATISTIC module
+            new Entry("RECOMPUTE_STATISTICS", "/api/v1/statistics/attendance/recompute", "POST", "STATISTIC"));
 
     /** Role name to permission names (SUPER_ADMIN is handled separately: all permissions). */
     public static final Map<String, List<String>> ROLE_GRANTS = Map.of(
@@ -70,7 +73,8 @@ public final class PermissionCatalog {
                     "UPLOAD_FILE",
                     "CREATE_ATTENDANCE", "UPDATE_ATTENDANCE", "DELETE_ATTENDANCE",
                     "VIEW_ATTENDANCES", "VIEW_ATTENDANCE",
-                    "CREATE_HOLIDAY", "UPDATE_HOLIDAY", "DELETE_HOLIDAY", "VIEW_HOLIDAYS", "VIEW_HOLIDAY"),
+                    "CREATE_HOLIDAY", "UPDATE_HOLIDAY", "DELETE_HOLIDAY", "VIEW_HOLIDAYS", "VIEW_HOLIDAY",
+                    "RECOMPUTE_STATISTICS"),
             "MANAGER", List.of(
                     "VIEW_USERS", "VIEW_USER",
                     "VIEW_COMPANIES", "VIEW_COMPANY",

@@ -13,11 +13,11 @@
 - ✅ Attendance CRUD + check-in / check-out by API key (`ApiKeyAuthenticationFilter`) + CONTEXT.md
 - ✅ `PermissionCatalog` (26 permissions) + `PermissionSynchronizer`: adds missing permissions to an existing DB when `app.seed-data=true`
 - ✅ Audit fields + soft delete: `BaseEntity` on users, companies, roles, permissions, attendances; `*_by` = user id from JWT `userId`; 409 handler for `DataIntegrityViolationException`
-- ✅ Tests: full run 2026-12-14 on phase 1 branch: 302 tests, 4 failures (3 `AuthControllerTest`, 1 `AttendanceCheckInControllerTest.checkIn_afterSoftDelete_returns200`), all older than phase 1
+- ✅ Tests: full run 2026-12-14 on the phase 2 branch: 351 tests, 4 failures (3 `AuthControllerTest`, 1 `AttendanceCheckInControllerTest.checkIn_afterSoftDelete_returns200`), all older than phase 1
 - ✅ Docs re-synced with code (2026-12-11, 2 passes): API_SPEC, DATABASE, ARCHITECTURE, CONTEXT.md of 7 features (`dashboard` has none, counts only)
 
 ## In Progress
-- ADR-005 attendance statistics (plan: `docs/decisions/005-implementation-phases.md`). Phase 0 (config) merged. Phase 1 (holidays, `WorkCalendar`) coded on branch `feat/attendance-statistics-phase-1`: CRUD `/api/v1/holidays`, module `HOLIDAY` (5 permissions), 43 new tests pass. Phase 2 (daily summary + cron) next.
+- ADR-005 attendance statistics (plan: `docs/decisions/005-implementation-phases.md`). Phases 0 (config) and 1 (holidays, `WorkCalendar`) merged. Phase 2 (daily summary + end-of-day cron + `POST /statistics/attendance/recompute`) coded on branch `feat/daily-attendance-summary`: table `attendance_daily_summaries`, `DailySummaryCalculator`, `DailySummaryJob`, HR attendance edits refresh past days, permission `RECOMPUTE_STATISTICS`. Phase 3 (read endpoints) next.
 
 ## Deferred Issues
 - **[P1]** `/dashboard`, `/auth/me`, `/auth/logout` are in the SecurityConfig WHITELIST (permitAll). Dashboard counts are public. Confirm intent. `/uploads/**` is public too.

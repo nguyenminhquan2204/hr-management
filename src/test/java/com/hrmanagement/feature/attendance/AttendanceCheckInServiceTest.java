@@ -42,6 +42,9 @@ class AttendanceCheckInServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private com.hrmanagement.feature.statistic.RecomputeService recomputeService;
+
     private AttendanceServiceImpl service;
     private User user;
 
@@ -56,7 +59,7 @@ class AttendanceCheckInServiceTest {
     private void setClock(String instant) {
         Clock clock = Clock.fixed(Instant.parse(instant), ZoneOffset.UTC);
         service = new AttendanceServiceImpl(
-                attendanceRepository, userRepository, new AttendanceProperties(), clock);
+                attendanceRepository, userRepository, new AttendanceProperties(), clock, recomputeService);
     }
 
     // ========== checkIn ==========

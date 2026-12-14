@@ -9,6 +9,7 @@ Daily attendance records. Standard CRUD for HR/Admin. Endpoints: `/api/v1/attend
 - Status is derived from `checkInTime` (`applyTimesAndStatus`): no check-in = `ABSENT`,
   after `app.attendance.work-start-time` (default 09:00) = `LATE`, else `PRESENT`.
   Only `ON_LEAVE` is kept from the request. An explicit `PRESENT` / `LATE` / `ABSENT` is ignored (re-derived).
+- HR create / update / delete of a PAST day also refreshes that day's statistics through `RecomputeService` (statistic module, same transaction). Today is left to the end-of-day job.
 - Delete is a soft delete (`softDelete`). Deleting a user soft deletes their attendances.
 - Times are `LocalDate` / `LocalTime` (no time zone). Server local time is assumed.
 
@@ -31,6 +32,7 @@ Daily attendance records. Standard CRUD for HR/Admin. Endpoints: `/api/v1/attend
 - `user` (ManyToOne LAZY). `AttendanceRepository` overrides `findById` and `findAll(Pageable)` with
   `@EntityGraph("user")` so the response can read the user name without N+1 queries.
 - `AttendanceProperties` (config) holds the work start time.
+- `statistic.RecomputeService` (interface): called after HR create / update / delete. `AttendanceRepository` is also read by the statistic module.
 
 ## RBAC
 Permissions live in `config/PermissionCatalog`. `DatabaseSeeder` seeds a fresh DB; on an existing DB

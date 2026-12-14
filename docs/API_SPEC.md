@@ -1116,6 +1116,39 @@ Soft delete. **Errors:** 404 Holiday not found.
 
 ---
 
+## 10. Statistics
+
+### POST /statistics/attendance/recompute 🔒
+
+Recomputes the daily summaries (the numbers the end-of-day job writes) for past days. Use it after fixing data
+by hand. HR and SUPER_ADMIN only. Re-running gives the same result.
+
+**Request Body:**
+```json
+{ "userId": 4, "from": "2026-12-01", "to": "2026-12-14" }
+```
+`userId` is optional: when missing, every user is recomputed.
+
+**Success Response (200):** message "Statistics recomputed successfully".
+```json
+{ "statusCode": 200, "data": { "processedUsers": 1, "failedUsers": 0, "summaries": 14 }, "message": "Statistics recomputed successfully" }
+```
+`failedUsers` counts users that were logged and skipped. A user gets no summary for days before the account was created.
+
+| Status | When |
+|--------|------|
+| 400 | Missing `from` or `to`, wrong date format, `from` after `to`, `to` is today or in the future, range longer than 366 days |
+| 404 | `userId` not found |
+
+**Rules used for each working day** (hours, see ADR-005): worked time counts only inside the shift (default 09:00 to 18:00) minus the break
+(12:00 to 13:00); every missing hour without a leave request is counted as unpaid leave; weekends and holidays are all zero.
+Late = check-in after the shift start. Early leave = check-out before the shift end. Incomplete = only one of check-in / check-out.
+
+**End-of-day job:** besides this endpoint, a job runs at `app.attendance.summary-cron` (default 23:55) and fills every day after
+the newest summary up to today. Overtime and paid leave stay 0 until later phases.
+
+---
+
 ## Error Response Format
 
 All errors follow this structure:
@@ -1191,3 +1224,4 @@ values still held by soft deleted rows), 405 unsupported method, 400 unreadable 
 | POST | /holidays | 🔒 | Create holiday |
 | PUT | /holidays | 🔒 | Update holiday |
 | DELETE | /holidays/{id} | 🔒 | Delete holiday |
+| POST | /statistics/attendance/recompute | 🔒 | Recompute daily summaries for past days |

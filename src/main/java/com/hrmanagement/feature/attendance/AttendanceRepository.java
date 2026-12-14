@@ -10,9 +10,14 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
+
+    /** Read by the statistic module (daily summary job). */
+    List<Attendance> findByUserIdInAndWorkDateBetween(Collection<Long> userIds, LocalDate from, LocalDate to);
 
     boolean existsByUserIdAndWorkDate(Long userId, LocalDate workDate);
 
