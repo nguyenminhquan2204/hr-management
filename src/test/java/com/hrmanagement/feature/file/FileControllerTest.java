@@ -26,7 +26,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.hrmanagement.common.TestDataFactory;
-import com.hrmanagement.config.FileUploadProperties;
+import com.hrmanagement.config.properties.FileUploadProperties;
 
 @SpringBootTest
 @AutoConfigureMockMvc

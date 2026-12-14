@@ -1,5 +1,8 @@
 package com.hrmanagement.feature.statistic;
 
+import com.hrmanagement.feature.statistic.summary.AttendanceDailySummary;
+import com.hrmanagement.feature.statistic.summary.AttendanceDailySummaryRepository;
+import com.hrmanagement.feature.statistic.summary.DailySummaryResult;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

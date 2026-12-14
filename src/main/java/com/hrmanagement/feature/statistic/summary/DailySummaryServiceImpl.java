@@ -1,4 +1,4 @@
-package com.hrmanagement.feature.statistic;
+package com.hrmanagement.feature.statistic.summary;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

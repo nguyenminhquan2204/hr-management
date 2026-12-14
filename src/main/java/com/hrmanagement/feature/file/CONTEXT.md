@@ -10,7 +10,7 @@ or company (`logo`) through their PUT endpoints. Decision: `docs/decisions/002-f
 | `FileController.java` | `POST /api/v1/files` (`multipart/form-data`, params `file`, `folder`), returns 201 |
 | `FileServiceImpl.java` | Validation, name sanitizing, write to disk |
 | `dto/FileUploadResponse.java` | `fileName`, `folder`, `fileUrl`, `size`, `uploadedAt` |
-| `config/FileUploadProperties.java` | `app.upload.*`: `base-dir`, `max-file-size`, `allowed-extensions`, `allowed-folders` |
+| `config/properties/FileUploadProperties.java` | `app.upload.*`: `base-dir`, `max-file-size`, `allowed-extensions`, `allowed-folders` |
 | `config/WebMvcConfig.java` | Serves `{base-dir}` at `/uploads/**` |
 
 ## Business Rules

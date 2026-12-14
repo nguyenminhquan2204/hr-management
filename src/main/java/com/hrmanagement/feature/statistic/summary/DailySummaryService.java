@@ -1,4 +1,4 @@
-package com.hrmanagement.feature.statistic;
+package com.hrmanagement.feature.statistic.summary;
 
 import java.time.LocalDate;
 

@@ -1,5 +1,7 @@
 package com.hrmanagement.feature.statistic;
 
+import com.hrmanagement.feature.statistic.summary.AttendanceDailySummaryRepository;
+import com.hrmanagement.feature.statistic.summary.MonthlyTotals;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

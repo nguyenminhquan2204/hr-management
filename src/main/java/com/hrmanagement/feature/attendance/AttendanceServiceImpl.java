@@ -7,7 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.hrmanagement.config.AttendanceProperties;
+import com.hrmanagement.config.properties.AttendanceProperties;
 import com.hrmanagement.dto.ResultPaginationDTO;
 import com.hrmanagement.exception.DuplicateResourceException;
 import com.hrmanagement.exception.InvalidRequestException;
@@ -16,7 +16,7 @@ import com.hrmanagement.security.SecurityUtil;
 import com.hrmanagement.feature.attendance.dto.AttendanceResponse;
 import com.hrmanagement.feature.attendance.dto.CreateAttendanceRequest;
 import com.hrmanagement.feature.attendance.dto.UpdateAttendanceRequest;
-import com.hrmanagement.feature.statistic.RecomputeService;
+import com.hrmanagement.feature.statistic.summary.RecomputeService;
 import com.hrmanagement.feature.user.User;
 import com.hrmanagement.feature.user.UserRepository;
 import com.hrmanagement.util.constant.AttendanceStatusEnum;
