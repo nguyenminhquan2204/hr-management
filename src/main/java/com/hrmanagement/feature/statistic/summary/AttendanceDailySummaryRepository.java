@@ -17,6 +17,7 @@ public interface AttendanceDailySummaryRepository extends JpaRepository<Attendan
     @Query("""
             SELECT new com.hrmanagement.feature.statistic.summary.MonthlyTotals(
                 COALESCE(SUM(s.workedHours), 0.0),
+                COALESCE(SUM(s.paidLeaveHours), 0.0),
                 COALESCE(SUM(s.unpaidLeaveHours), 0.0),
                 COUNT(CASE WHEN s.late = true THEN 1 END),
                 COUNT(CASE WHEN s.earlyLeave = true THEN 1 END),

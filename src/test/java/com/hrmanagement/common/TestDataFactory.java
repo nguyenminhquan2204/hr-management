@@ -141,7 +141,7 @@ public class TestDataFactory {
      * and break unique keys in the next test.
      */
     public void deleteAllData() {
-        for (String table : List.of("refresh_tokens", "attendance_daily_summaries", "attendances", "leave_entitlements", "user_role",
+        for (String table : List.of("refresh_tokens", "attendance_daily_summaries", "attendances", "leave_entitlements", "leave_requests", "user_role",
                 "permission_role", "holidays", "users", "roles", "permissions", "companies")) {
             jdbcTemplate.execute("DELETE FROM " + table);
         }

@@ -73,7 +73,15 @@ public final class PermissionCatalog {
             new Entry("VIEW_USER_LEAVE_ENTITLEMENTS", "/api/v1/leave-entitlements/users/{userId}", "GET",
                     "LEAVE_ENTITLEMENT"),
             new Entry("VIEW_MY_LEAVE_ENTITLEMENTS", "/api/v1/leave-entitlements/me", "GET",
-                    "LEAVE_ENTITLEMENT"));
+                    "LEAVE_ENTITLEMENT"),
+
+            // LEAVE_REQUEST module
+            new Entry("CREATE_LEAVE_REQUEST", "/api/v1/leave-requests", "POST", "LEAVE_REQUEST"),
+            new Entry("VIEW_MY_LEAVE_REQUESTS", "/api/v1/leave-requests/me", "GET", "LEAVE_REQUEST"),
+            new Entry("VIEW_LEAVE_REQUESTS", "/api/v1/leave-requests", "GET", "LEAVE_REQUEST"),
+            new Entry("CANCEL_LEAVE_REQUEST", "/api/v1/leave-requests/{id}/cancel", "PUT", "LEAVE_REQUEST"),
+            new Entry("APPROVE_LEAVE_REQUEST", "/api/v1/leave-requests/{id}/approve", "PUT", "LEAVE_REQUEST"),
+            new Entry("REJECT_LEAVE_REQUEST", "/api/v1/leave-requests/{id}/reject", "PUT", "LEAVE_REQUEST"));
 
     /** Role name to permission names (SUPER_ADMIN is handled separately: all permissions). */
     public static final Map<String, List<String>> ROLE_GRANTS = Map.of(
@@ -86,7 +94,9 @@ public final class PermissionCatalog {
                     "CREATE_HOLIDAY", "UPDATE_HOLIDAY", "DELETE_HOLIDAY", "VIEW_HOLIDAYS", "VIEW_HOLIDAY",
                     "RECOMPUTE_STATISTICS",
                     "VIEW_MY_ATTENDANCE_STATISTICS", "VIEW_USER_ATTENDANCE_STATISTICS",
-                    "CREATE_LEAVE_ENTITLEMENT", "VIEW_USER_LEAVE_ENTITLEMENTS", "VIEW_MY_LEAVE_ENTITLEMENTS"),
+                    "CREATE_LEAVE_ENTITLEMENT", "VIEW_USER_LEAVE_ENTITLEMENTS", "VIEW_MY_LEAVE_ENTITLEMENTS",
+                    "CREATE_LEAVE_REQUEST", "VIEW_MY_LEAVE_REQUESTS", "VIEW_LEAVE_REQUESTS",
+                    "CANCEL_LEAVE_REQUEST", "APPROVE_LEAVE_REQUEST", "REJECT_LEAVE_REQUEST"),
             "MANAGER", List.of(
                     "VIEW_USERS", "VIEW_USER",
                     "VIEW_COMPANIES", "VIEW_COMPANY",
@@ -94,14 +104,17 @@ public final class PermissionCatalog {
                     "VIEW_ATTENDANCES", "VIEW_ATTENDANCE",
                     "VIEW_HOLIDAYS", "VIEW_HOLIDAY",
                     "VIEW_MY_ATTENDANCE_STATISTICS", "VIEW_USER_ATTENDANCE_STATISTICS",
-                    "VIEW_USER_LEAVE_ENTITLEMENTS", "VIEW_MY_LEAVE_ENTITLEMENTS"),
+                    "VIEW_USER_LEAVE_ENTITLEMENTS", "VIEW_MY_LEAVE_ENTITLEMENTS",
+                    "CREATE_LEAVE_REQUEST", "VIEW_MY_LEAVE_REQUESTS", "VIEW_LEAVE_REQUESTS",
+                    "CANCEL_LEAVE_REQUEST", "APPROVE_LEAVE_REQUEST", "REJECT_LEAVE_REQUEST"),
             "USER", List.of(
                     "VIEW_USER",
                     "VIEW_COMPANIES", "VIEW_COMPANY",
                     "UPLOAD_FILE",
                     "VIEW_HOLIDAYS", "VIEW_HOLIDAY",
                     "VIEW_MY_ATTENDANCE_STATISTICS",
-                    "VIEW_MY_LEAVE_ENTITLEMENTS"));
+                    "VIEW_MY_LEAVE_ENTITLEMENTS",
+                    "CREATE_LEAVE_REQUEST", "VIEW_MY_LEAVE_REQUESTS", "CANCEL_LEAVE_REQUEST"));
 
     private PermissionCatalog() {
     }

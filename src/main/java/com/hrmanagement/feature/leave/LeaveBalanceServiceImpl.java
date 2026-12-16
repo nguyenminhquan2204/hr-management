@@ -29,4 +29,15 @@ public class LeaveBalanceServiceImpl implements LeaveBalanceService {
                 leaveProperties.getAnnualHours(),
                 usageProvider.paidLeaveHours(userId, year));
     }
+
+    @Override
+    public double entitledHours(Long userId, int year) {
+        // Used = 0 here: remaining then equals granted + adjusted
+        return LeaveBalance.calculate(
+                userId,
+                year,
+                entitlementRepository.findByUserIdAndLeaveYearOrderByIdAsc(userId, year),
+                leaveProperties.getAnnualHours(),
+                0).remainingHours();
+    }
 }

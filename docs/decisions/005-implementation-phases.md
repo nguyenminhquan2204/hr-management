@@ -158,15 +158,15 @@ Quy tắc chung cho **mọi phase**:
 **Mục tiêu:** tạo, duyệt đơn nghỉ và tính đúng nghỉ có lương, không lương, số đơn.
 
 **Việc cần làm**
-- [ ] Entity `LeaveRequest` (mục 5.2 file thiết kế): `type` (`PAID` / `UNPAID`), `duration_type` (`FULL_DAY`, `HALF_DAY`, `RANGE`), ngày và giờ, `status`, người duyệt.
-- [ ] `LeaveMinutesCalculator` (hàm thuần): đổi đơn thành phút từng ngày; bỏ cuối tuần và ngày lễ; `RANGE` tính theo ngày đầu, ngày giữa, ngày cuối.
-- [ ] Kiểm tra khi tạo: `to_date >= from_date`, giờ nằm trong ca, bội số của `minuteStep`, `HALF_DAY` chỉ một ngày, không chồng đơn `PENDING` / `APPROVED` của cùng người. Cho phép ngày đã qua.
-- [ ] Luồng trạng thái: `PENDING` thành `APPROVED` / `REJECTED` (người duyệt) hoặc `CANCELLED` (người tạo, hoặc người duyệt). Đơn đã duyệt mà hủy thì tính lại.
-- [ ] Quy tắc người duyệt (service): đơn nhân viên do HR, MANAGER, SUPER_ADMIN duyệt; đơn của HR, MANAGER do SUPER_ADMIN duyệt; không tự duyệt.
-- [ ] Mở rộng `DailySummaryCalculator` theo bảng 3.5: trừ phép trước theo thứ tự ngày, hết phép thì phần vượt thành không lương, đơn chưa duyệt coi như không có.
-- [ ] Móc tính lại (6.3): duyệt, từ chối, hủy đơn có ngày đã qua thì tính lại từ ngày sớm nhất của đơn tới hôm qua.
-- [ ] Thêm `paidLeaveMinutes`, `unpaidLeaveMinutes` đầy đủ, `leaveRequestCount` (chỉ `APPROVED`, theo `created_at` trong tháng) vào thống kê.
-- [ ] Permission module `LEAVE_REQUEST`: tạo, xem của mình, hủy (mọi role); xem tất cả, duyệt, từ chối (HR, MANAGER, SUPER_ADMIN).
+- [x] Entity `LeaveRequest` (mục 5.2 file thiết kế): `type` (`PAID` / `UNPAID`), `duration_type` (`FULL_DAY`, `HALF_DAY`, `RANGE`), ngày và giờ, `status`, người duyệt.
+- [x] `LeaveMinutesCalculator` (hàm thuần): đổi đơn thành phút từng ngày; bỏ cuối tuần và ngày lễ; `RANGE` tính theo ngày đầu, ngày giữa, ngày cuối.
+- [x] Kiểm tra khi tạo: `to_date >= from_date`, giờ nằm trong ca, bội số của `minuteStep`, `HALF_DAY` chỉ một ngày, không chồng đơn `PENDING` / `APPROVED` của cùng người. Cho phép ngày đã qua.
+- [x] Luồng trạng thái: `PENDING` thành `APPROVED` / `REJECTED` (người duyệt) hoặc `CANCELLED` (người tạo, hoặc người duyệt). Đơn đã duyệt mà hủy thì tính lại.
+- [x] Quy tắc người duyệt (service): đơn nhân viên do HR, MANAGER, SUPER_ADMIN duyệt; đơn của HR, MANAGER do SUPER_ADMIN duyệt; không tự duyệt.
+- [x] Mở rộng `DailySummaryCalculator` theo bảng 3.5: trừ phép trước theo thứ tự ngày, hết phép thì phần vượt thành không lương, đơn chưa duyệt coi như không có.
+- [x] Móc tính lại (6.3): duyệt, từ chối, hủy đơn có ngày đã qua thì tính lại từ ngày sớm nhất của đơn tới hôm qua.
+- [x] Thêm `paidLeaveMinutes`, `unpaidLeaveMinutes` đầy đủ, `leaveRequestCount` (chỉ `APPROVED`, theo `created_at` trong tháng) vào thống kê.
+- [x] Permission module `LEAVE_REQUEST`: tạo, xem của mình, hủy (mọi role); xem tất cả, duyệt, từ chối (HR, MANAGER, SUPER_ADMIN).
 
 **API**
 
@@ -185,6 +185,16 @@ Quy tắc chung cho **mọi phase**:
 - Integration: luồng tạo, duyệt, tính lại; duyệt đơn quá khứ làm đổi số liệu cũ; 400 khi tự duyệt; 403 khi USER duyệt; 409 khi chồng đơn; đơn của HR do HR duyệt thì bị từ chối.
 
 **Xong khi:** chỉ số 3, 4, 6 đúng; chỉ số 5 trừ đúng phép đã dùng.
+
+---
+
+> Đã code (2026-12-14), đơn vị giờ: `LeaveMinutesCalculator` thành `LeaveHoursCalculator`, `minuteStep` thành `app.leave.hour-step`. Khác với kế hoạch:
+> - Tính lại khi duyệt, hoặc hủy đơn đã duyệt: từ ngày đầu của đơn tới **31/12 của năm ngày cuối** (cắt ở hôm qua), vì phép không chuyển năm. Từ chối và hủy đơn `PENDING` không đổi số nên không tính lại.
+> - Cron và recompute dùng `LeavePlan`: số dư đầu năm trừ phép đã dùng **trước** ngày đầu của đợt tính, rồi trừ dần theo thứ tự ngày.
+> - `statistic` đọc đơn qua `LeaveRequestQuery` (leave sở hữu), không đụng repository của `leave`.
+> - Quyền duyệt kiểm tra trong `LeaveApprovalPolicy` (đọc role từ DB). Tự duyệt 400, thiếu quyền 403, sai trạng thái và chồng đơn 409.
+> - Response đơn không có tổng giờ (phụ thuộc lịch). `overtimeHours` vẫn `null` tới phase 6.
+> - Quyền: `CREATE_LEAVE_REQUEST`, `VIEW_MY_LEAVE_REQUESTS`, `CANCEL_LEAVE_REQUEST` (mọi role); `VIEW_LEAVE_REQUESTS`, `APPROVE_LEAVE_REQUEST`, `REJECT_LEAVE_REQUEST` (HR, MANAGER, SUPER_ADMIN).
 
 ---
 

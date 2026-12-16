@@ -1,6 +1,6 @@
 # Project Status
 
-> Last updated: 2026-12-14 | By: @dev | Session: #10
+> Last updated: 2026-12-14 | By: @dev | Session: #11
 >
 > AI: update this file at the end of every session when asked.
 > Follow this exact format. Keep it concise — under 80 lines.
@@ -11,13 +11,13 @@
 - ✅ Phases 0 to 3 (foundation, Permission, Company, Role, User): see [PROJECT-STATUS-ARCHIVE.md](PROJECT-STATUS-ARCHIVE.md)
 - ✅ Verified in code (2026-12-11): Auth (login, register, refresh, logout, me), RefreshToken (SHA-256 hash), File upload, RBAC (`PermissionAuthorizationManager`), Dashboard, User filter (JPA Specification), pagination on all lists
 - ✅ Attendance CRUD + check-in / check-out by API key (`ApiKeyAuthenticationFilter`) + CONTEXT.md
-- ✅ `PermissionCatalog` (37 permissions) + `PermissionSynchronizer`: adds missing permissions to an existing DB when `app.seed-data=true`
+- ✅ `PermissionCatalog` (43 permissions) + `PermissionSynchronizer`: adds missing permissions to an existing DB when `app.seed-data=true`
 - ✅ Audit fields + soft delete: `BaseEntity` on users, companies, roles, permissions, attendances; `*_by` = user id from JWT `userId`; 409 handler for `DataIntegrityViolationException`
-- ✅ Tests: full run 2026-12-14 on `feat/leave-entitlements` (phase 4): 397 tests, 4 failures, the same 4 as before (3 `AuthControllerTest`, 1 `AttendanceCheckInControllerTest.checkIn_afterSoftDelete_returns200`), all older than phase 1
+- ✅ Tests: full run 2026-12-14 on `feat/leave-requests` (phase 5): 458 tests, 4 failures, the same 4 as before (3 `AuthControllerTest`, 1 `AttendanceCheckInControllerTest.checkIn_afterSoftDelete_returns200`), all older than phase 1
 - ✅ Docs re-synced with code (2026-12-11, 2 passes): API_SPEC, DATABASE, ARCHITECTURE, CONTEXT.md of 7 features (`dashboard` has none, counts only)
 
 ## In Progress
-- ADR-005 attendance statistics (plan: `docs/decisions/005-implementation-phases.md`). Phases 0 (config), 1 (holidays, `WorkCalendar`), 2 (daily summary, end-of-day cron, recompute) and 3 (`GET /statistics/attendance/me` and `/users/{userId}`) merged. Phase 4 (leave ledger: `POST /leave-entitlements`, `GET .../users/{userId}`, `GET .../me`, `remainingLeaveHours` in statistics, `RecomputeService.recomputePast`) coded on branch `feat/leave-entitlements` (from `refa/restructure-packages`), new tests pass, not merged. Phase 5 (leave requests) next.
+- ADR-005 attendance statistics (plan: `docs/decisions/005-implementation-phases.md`). Phases 0 to 4 merged (phase 4 = PR #13). Phase 5 (leave requests: `/api/v1/leave-requests` create, me, list, approve, reject, cancel; `LeaveHoursCalculator`; leave-aware `DailySummaryCalculator` with `LeavePlan`; `paidLeaveHours` and `leaveRequestCount` in statistics; docs and `CONTEXT.md` updated) coded on branch `feat/leave-requests` (from `main`), new tests pass, not committed or merged. Phase 6 (overtime requests) next.
 
 ## Deferred Issues
 - **[P1]** `/dashboard`, `/auth/me`, `/auth/logout` are in the SecurityConfig WHITELIST (permitAll). Dashboard counts are public. Confirm intent. `/uploads/**` is public too.
@@ -33,9 +33,10 @@
 - **[P2]** `SecurityConfig` and `ApiKeyAuthenticationFilter` import `com.fasterxml.jackson.databind.ObjectMapper`; Spring Boot 4 rule says `tools.jackson`. Not verified by a build.
 - **[P3]** `module` field has no enum validation. CORS allows a placeholder origin `https://yourdomain.com`.
 - **[P3]** Password length differs: register 8-100, `POST /users` min 6.
-- **[P3]** `DatabaseSeeder` comment says "Permissions (21 records)", `PermissionCatalog` has 37 entries.
+- **[P3]** `DatabaseSeeder` comment says "Permissions (21 records)", `PermissionCatalog` has 43 entries.
 - **[P3]** `Permission.method` accepts any string (only `@NotBlank`), not limited to real HTTP methods.
 - **[P3]** `DatabaseSeeder` writes the seeded users' default password to the log (`log.info`). Dev only (`app.seed-data`).
+- **[P3]** Leave requests (ADR-005 N8): a SUPER_ADMIN's request needs another SUPER_ADMIN. With one only, it can never be decided. A LATE or EARLY-LEAVE flag still counts on a day with a half-day leave (rule 3.5 says counted on their own).
 - **[P3]** No env variable is defined for `app.attendance.api-key` or `jwt.secret` (config files hold `edit this`).
 
 ## Warnings
@@ -49,6 +50,7 @@
 - ⚠️ Integration tests need MySQL at `localhost:3306` (H2 is banned). Attendance integration tests were never run.
 
 ## Next Tasks
+0. Commit, push and merge `feat/leave-requests`, then ADR-005 phase 6 (overtime requests, same approval rule)
 1. **[P1]** Decide on the public endpoints (dashboard, auth/me, auth/logout) and fix SecurityConfig or docs
 2. **[P2]** Decide attendance status rule (honor explicit status or not)
 3. **[P2]** Reload the RBAC cache after role / permission changes

@@ -2,7 +2,7 @@
 
 Daily attendance summaries (ADR-005 phase 2) and monthly read endpoints (phase 3). Endpoints:
 `POST /api/v1/statistics/attendance/recompute`, `GET /api/v1/statistics/attendance/me`, `GET .../users/{userId}`.
-Phases 5 and 6 add leave request and overtime numbers. Units are working HOURS (double).
+Phase 5 added leave request numbers, phase 6 will add overtime. Units are working HOURS (double).
 
 ## What it does
 - Table `attendance_daily_summaries`: one row per user per day (see DATABASE.md). Derived data, no audit columns, upsert.
@@ -11,8 +11,15 @@ Phases 5 and 6 add leave request and overtime numbers. Units are working HOURS (
   - Needs both times, else worked = 0 and the day is `incomplete` (only one time, or check-out before check-in).
   - Late = check-in after `work-start-time`. Early leave = check-out before `work-end-time`. Both compare times directly, the
     attendance `status` column is not read (its rule may change, see Deferred Issues).
-  - Unpaid leave = standard hours minus worked, on working days. Absent all day = 8 hours (not incomplete).
-  - WEEKEND and HOLIDAY: all zero. Paid leave and overtime are always 0 until phases 5 and 6.
+  - Leave (3.5), input `DayLeave` (hours of APPROVED requests that day) and the paid balance left in the year:
+    paid = min(requested PAID, balance, never below 0); unpaid = UNPAID requests + PAID above the balance
+    + `max(0, standard - worked - all requested leave)` (missing hours no request covers). No request: absent all day = 8 unpaid (not incomplete).
+    A PENDING / REJECTED / CANCELLED request is never passed in. Late and early flags ignore leave (counted on their own).
+  - WEEKEND and HOLIDAY: all zero, leave is ignored. Overtime is always 0 until phase 6.
+- `LeavePlan` (one per user per run, not a bean) and `LeavePlanFactory`: the batch processor asks `LeaveRequestQuery` for the approved requests of the
+  whole batch (one query). Only users that have some get a plan. The plan holds, per year, `entitledHours - paid leave of the days BEFORE the first
+  recomputed day of that year` (stored rows), then the processor walks the days in date order and calls `consume` after each day: the balance is spent
+  oldest day first. Days from the first recomputed day on are NOT read from the table (they may hold old values).
 - `DailySummaryBatchProcessor`: one transaction per batch of 200 users. A user whose calculation throws is logged (id only)
   and skipped. A database error fails the batch; `DailySummaryServiceImpl` then retries user by user.
 - `DailySummaryServiceImpl`:
@@ -21,13 +28,14 @@ Phases 5 and 6 add leave request and overtime numbers. Units are working HOURS (
     done, it runs today again. Idempotent.
   - `recomputeIfPast(userId, date)` (`RecomputeService`): skipped when `date` is today or later.
   - `recomputePast(userId, from, to)` (`RecomputeService`): `to` is cut to yesterday, nothing happens when the range is then empty.
-    Called by `leave` after a new ledger line (from 01-01 of the year).
+    Called by `leave` after a new ledger line (from 01-01 of the year) and after a request is approved or an approved one is cancelled (from the first day of the request to 31-12).
 - `SummaryLeaveUsageProvider`: implements `leave.LeaveUsageProvider`, sums `paid_leave_hours` of a calendar year (`sumPaidLeaveHours`).
 - `StatisticService` / `StatisticServiceImpl` (read only): one `SUM` / `COUNT` query (`sumByUserAndRange`, result `MonthlyTotals`)
   on the summary table for the month. `month` is `yyyy-MM`, default current month (Clock), bad format 400, unknown user 404.
   `asOfDate` = newest summary day inside that month, null when none. `/me` takes the id from the JWT only.
   Response `AttendanceStatisticsResponse`: `remainingLeaveHours` comes from `LeaveBalanceService` (balance of the YEAR of `month`, phase 4).
-  Overtime, paid leave, leave request count are `null` (not 0) until phases 5 and 6.
+  `paidLeaveHours` = SUM of the month. `leaveRequestCount` = APPROVED requests CREATED in the month (`created_at`, Clock zone), from `LeaveRequestQuery`.
+  Overtime is `null` (not 0) until phase 6.
 - `DailySummaryJob`: `@Scheduled(cron = ${app.attendance.summary-cron}, zone = Clock bean zone)`. Catches every error so the
   scheduler thread survives.
 

@@ -7,6 +7,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.hrmanagement.feature.attendance.Attendance;
 import com.hrmanagement.feature.attendance.AttendanceRepository;
+import com.hrmanagement.feature.leave.LeaveRequestQuery;
+import com.hrmanagement.feature.leave.LeaveSpan;
 import com.hrmanagement.feature.statistic.dto.RecomputeResponse;
 import com.hrmanagement.feature.user.User;
 import com.hrmanagement.util.constant.DayTypeEnum;
@@ -35,15 +37,21 @@ public class DailySummaryBatchProcessor {
     private final AttendanceRepository attendanceRepository;
     private final AttendanceDailySummaryRepository summaryRepository;
     private final DailySummaryCalculator calculator;
+    private final LeaveRequestQuery leaveRequestQuery;
+    private final LeavePlanFactory leavePlanFactory;
     private final Clock clock;
 
     public DailySummaryBatchProcessor(AttendanceRepository attendanceRepository,
             AttendanceDailySummaryRepository summaryRepository,
             DailySummaryCalculator calculator,
+            LeaveRequestQuery leaveRequestQuery,
+            LeavePlanFactory leavePlanFactory,
             Clock clock) {
         this.attendanceRepository = attendanceRepository;
         this.summaryRepository = summaryRepository;
         this.calculator = calculator;
+        this.leaveRequestQuery = leaveRequestQuery;
+        this.leavePlanFactory = leavePlanFactory;
         this.clock = clock;
     }
 
@@ -62,12 +70,16 @@ public class DailySummaryBatchProcessor {
                 summaryRepository.findByUserIdInAndWorkDateBetween(userIds, from, to),
                 s -> new UserDay(s.getUser().getId(), s.getWorkDate()));
 
+        // One query for the approved leave of the whole batch. Most users have none
+        Map<Long, List<LeaveSpan>> leaveByUser = leaveRequestQuery.approvedSpans(userIds, from, to);
+
         Instant now = Instant.now(clock);
         List<AttendanceDailySummary> toSave = new ArrayList<>();
         int failed = 0;
         for (User user : users) {
             try {
-                toSave.addAll(buildForUser(user, from, to, dayTypes, attendances, existing, now));
+                toSave.addAll(buildForUser(user, from, to, dayTypes, attendances, existing,
+                        leaveByUser.get(user.getId()), now));
             } catch (RuntimeException e) {
                 failed++;
                 // Only ids are logged: no personal data
@@ -80,18 +92,20 @@ public class DailySummaryBatchProcessor {
 
     private List<AttendanceDailySummary> buildForUser(User user, LocalDate from, LocalDate to,
             Map<LocalDate, DayTypeEnum> dayTypes, Map<UserDay, Attendance> attendances,
-            Map<UserDay, AttendanceDailySummary> existing, Instant now) {
+            Map<UserDay, AttendanceDailySummary> existing, List<LeaveSpan> leaveSpans, Instant now) {
         List<AttendanceDailySummary> result = new ArrayList<>();
         // No summary for days before the account existed
         LocalDate firstDay = firstEligibleDay(user, from);
+        // The balance is spent day by day in date order, so the plan starts at the first day we write
+        LeavePlan leavePlan = leaveSpans == null || firstDay.isAfter(to)
+                ? null
+                : leavePlanFactory.create(user.getId(), leaveSpans, firstDay, to);
         for (LocalDate day = firstDay; !day.isAfter(to); day = day.plusDays(1)) {
             UserDay key = new UserDay(user.getId(), day);
             Attendance attendance = attendances.get(key);
             DayTypeEnum dayType = dayTypes.get(day);
 
-            DailySummaryResult numbers = calculator.calculate(dayType,
-                    attendance == null ? null : attendance.getCheckInTime(),
-                    attendance == null ? null : attendance.getCheckOutTime());
+            DailySummaryResult numbers = calculateDay(dayType, day, attendance, leavePlan);
 
             AttendanceDailySummary summary = existing.get(key);
             if (summary == null) {
@@ -102,6 +116,19 @@ public class DailySummaryBatchProcessor {
             summary.apply(dayType, numbers, now);
             result.add(summary);
         }
+        return result;
+    }
+
+    private DailySummaryResult calculateDay(DayTypeEnum dayType, LocalDate day, Attendance attendance,
+            LeavePlan leavePlan) {
+        var checkIn = attendance == null ? null : attendance.getCheckInTime();
+        var checkOut = attendance == null ? null : attendance.getCheckOutTime();
+        if (leavePlan == null || dayType != DayTypeEnum.WORKDAY) {
+            return calculator.calculate(dayType, checkIn, checkOut);
+        }
+        DailySummaryResult result = calculator.calculate(dayType, checkIn, checkOut,
+                leavePlan.requestedOn(day), leavePlan.remainingOn(day));
+        leavePlan.consume(day, result.paidLeaveHours());
         return result;
     }
 
