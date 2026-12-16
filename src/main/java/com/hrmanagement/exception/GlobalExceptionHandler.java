@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 
 import com.hrmanagement.dto.ApiResponse;
@@ -69,6 +70,21 @@ public class GlobalExceptionHandler {
                 log.warn("DataIntegrityViolationException: {}", ex.getMostSpecificCause().getMessage());
                 return ResponseEntity.status(HttpStatus.CONFLICT)
                                 .body(ApiResponse.conflict("Resource already exists or is still referenced"));
+        }
+
+        @ExceptionHandler(ConflictException.class)
+        public ResponseEntity<ApiResponse<Void>> handleConflict(ConflictException ex) {
+                log.warn("ConflictException: {}", ex.getMessage());
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                                .body(ApiResponse.conflict(ex.getMessage()));
+        }
+
+        // Thrown by service-level rules (for example who may approve a request)
+        @ExceptionHandler(AccessDeniedException.class)
+        public ResponseEntity<ApiResponse<Void>> handleAccessDenied(AccessDeniedException ex) {
+                log.warn("AccessDeniedException: {}", ex.getMessage());
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                                .body(ApiResponse.forbidden(ex.getMessage()));
         }
 
         @ExceptionHandler(InvalidRequestException.class)

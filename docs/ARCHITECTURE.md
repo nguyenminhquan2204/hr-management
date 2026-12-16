@@ -125,7 +125,7 @@ feature/
 ├── attendance/              # Daily attendance records + API key check-in / check-out (depends on user)
 ├── holiday/                 # Public holidays CRUD + WorkCalendar (is a day a working day?), no dependencies
 ├── statistic/               # Daily attendance summary (end-of-day job), recompute (reads attendance, user, holiday)
-├── leave/                   # Annual leave ledger (GRANT / ADJUST) + balance (depends on user; calls statistic only through RecomputeService)
+├── leave/                   # Annual leave ledger (GRANT / ADJUST) + balance + leave requests (depends on user, holiday; calls statistic only through RecomputeService)
 ├── file/                    # Image upload (avatars, logos), served from /uploads/**
 └── dashboard/               # Summary counts (users, companies, roles, permissions)
 ```
@@ -165,8 +165,8 @@ attendance  ← user (ManyToOne: attendance belongs to user)
 holiday     ← (no dependencies; WorkCalendar reads AttendanceProperties from config)
 
 statistic   ← attendance, user, holiday (reads them; writes only its own table)
-leave       ← user (ManyToOne), statistic (RecomputeService interface only: recompute after a new ledger line)
-statistic   ← leave (StatisticServiceImpl calls LeaveBalanceService; SummaryLeaveUsageProvider implements the leave-owned LeaveUsageProvider)
+leave       ← user (ManyToOne), holiday (WorkCalendar), statistic (RecomputeService interface only: recompute after a new ledger line or a decided request)
+statistic   ← leave (StatisticServiceImpl calls LeaveBalanceService and LeaveRequestQuery; the batch processor reads approved requests through LeaveRequestQuery; SummaryLeaveUsageProvider implements the leave-owned LeaveUsageProvider)
 attendance  ← statistic (AttendanceServiceImpl calls the RecomputeService interface after HR edits a past day)
 
 Reverse links found in code (circular, see PROJECT-STATUS Deferred Issues):
@@ -187,6 +187,7 @@ Dependency rules:
 - `holiday` has no feature dependencies (ADR-005)
 - `statistic` reads `attendance` (repository), `user` (repository) and `holiday` (`WorkCalendar`). `attendance` calls back only through `RecomputeService`. This is a package cycle on purpose (ADR-005, section 8): there is no bean cycle, because `statistic` injects `AttendanceRepository`, not `AttendanceService`
 - `leave` depends on `user` and on the `RecomputeService` interface of `statistic`. `statistic` depends on `leave` through `LeaveBalanceService`. `leave` never reads the statistic repository: the "used leave" number comes through `LeaveUsageProvider` (owned by `leave`, implemented in `statistic`). Package cycle on purpose like `attendance`, no bean cycle
+- Leave requests (phase 5): `statistic` reads approved requests only through `LeaveRequestQuery` (plain `LeaveSpan` values, never the entity or repository). `leave` also uses `WorkCalendar` (holiday) and `AttendanceProperties`. Who may approve is a service rule (`LeaveApprovalPolicy`), because RBAC only checks the path
 - **No circular dependencies allowed.** Current code breaks this: `user` also uses the `attendance` and `auth` repositories, and `company` uses `UserRepository` (see above)
 
 ---

@@ -1130,8 +1130,8 @@ client is ignored). `/users/{userId}`: MANAGER, HR, SUPER_ADMIN. Units are worki
 ```json
 { "statusCode": 200, "data": {
     "userId": 4, "month": "2026-12", "year": 2026, "asOfDate": "2026-12-13",
-    "workedHours": 164.0, "overtimeHours": null, "paidLeaveHours": null, "unpaidLeaveHours": 8.0,
-    "remainingLeaveHours": 96.0, "leaveRequestCount": null,
+    "workedHours": 164.0, "overtimeHours": null, "paidLeaveHours": 16.0, "unpaidLeaveHours": 8.0,
+    "remainingLeaveHours": 80.0, "leaveRequestCount": 2,
     "lateCount": 3, "earlyLeaveCount": 1, "incompleteDays": 1 },
   "message": "Statistics retrieved successfully" }
 ```
@@ -1139,7 +1139,9 @@ client is ignored). `/users/{userId}`: MANAGER, HR, SUPER_ADMIN. Units are worki
   Today has no summary until the end-of-day job runs.
 - `remainingLeaveHours` is the leave balance of the **year** of `month` (see section 11), not of the month. It is 96 for a user
   without a ledger line (default `app.leave.annual-hours`).
-- `overtimeHours`, `paidLeaveHours`, `leaveRequestCount` are `null` until phases 5 and 6.
+- `paidLeaveHours` and `unpaidLeaveHours` come from approved leave requests (section 12) plus missing hours no request covers.
+- `leaveRequestCount` is the number of `APPROVED` leave requests **created** in that month (not the month of the leave).
+- `overtimeHours` is `null` until phase 6.
 
 | Status | When |
 |--------|------|
@@ -1182,7 +1184,7 @@ the newest summary up to today. Overtime and paid leave stay 0 until later phase
 
 Annual leave ledger (ADR-005 phase 4). Lines are only added, never edited or deleted. All values are working **hours**.
 Balance of a year = granted + adjusted - used. `granted` is the sum of the GRANT lines, or `app.leave.annual-hours` (default 96)
-when the year has none. `used` is the paid leave already taken (always 0 until the leave request phase).
+when the year has none. `used` is the paid leave already taken (approved PAID leave requests, see section 12).
 Unused leave is **not** carried to the next year.
 
 ### POST /leave-entitlements 🔒
@@ -1237,6 +1239,86 @@ Ledger of one user. HR, MANAGER and SUPER_ADMIN.
 ### GET /leave-entitlements/me 🔒
 
 Same response, for the logged-in user. The id comes from the JWT, never from the client. All roles. Same `year` query and errors (no 404 case).
+
+---
+
+## 12. Leave Requests
+
+ADR-005 phase 5. A request starts `PENDING`. Only `APPROVED` requests change the numbers. Units are working **hours**.
+Past dates are allowed: approving a request for past days recomputes the daily summaries of those days.
+
+| Field | Rule |
+|-------|------|
+| `type` | `PAID` (takes hours from the annual balance, hours above the balance become unpaid) or `UNPAID` |
+| `durationType` | `FULL_DAY`, `HALF_DAY` or `RANGE` |
+| `fromDate`, `toDate` | `toDate` is optional (default `fromDate`). `toDate` not before `fromDate`, at most 366 days |
+| `halfDaySession` | `MORNING` or `AFTERNOON`. Required for `HALF_DAY`, which covers one day only |
+| `fromTime`, `toTime` | `HH:mm`. Required for `RANGE`. Inside the shift, a multiple of `app.leave.hour-step` (0.5 hour), and `toTime` after `fromTime` on a one-day request |
+| `reason` | Optional, max 500 characters |
+
+- `FULL_DAY`: every working day from `fromDate` to `toDate` costs the standard hours (8). `HALF_DAY`: half of that.
+- `RANGE`: from `fromDate` at `fromTime` to `toDate` at `toTime`. Example: 15/12 14:00 to 17/12 11:00 = 4 + 8 + 2 = 14 hours.
+- Weekends and holidays inside a request cost nothing. A request with no working hours at all is a 400.
+- Fields that do not belong to the `durationType` are ignored (saved as null).
+- A request cannot overlap a `PENDING` or `APPROVED` request of the same user (409). A morning and an afternoon half day on the same day do not overlap.
+
+**Who decides** (checked in the service, RBAC only checks the path):
+- The request of an employee: HR, MANAGER or SUPER_ADMIN.
+- The request of an HR, MANAGER or SUPER_ADMIN: SUPER_ADMIN only (another one, nobody decides their own request).
+- Own request: 400. Not enough role: 403.
+
+### POST /leave-requests 🔒
+
+All roles. Creates a `PENDING` request for the caller (the user id comes from the JWT).
+
+```json
+{ "type": "PAID", "durationType": "RANGE", "fromDate": "2026-12-15", "fromTime": "14:00",
+  "toDate": "2026-12-17", "toTime": "11:00", "reason": "Family trip" }
+```
+
+**Success Response (201):** message "Leave request created successfully", `Location: /api/v1/leave-requests/{id}`.
+```json
+{ "statusCode": 201, "data": { "id": 7, "userId": 4, "type": "PAID", "durationType": "RANGE",
+    "fromDate": "2026-12-15", "toDate": "2026-12-17", "halfDaySession": null, "fromTime": "14:00:00", "toTime": "11:00:00",
+    "status": "PENDING", "reason": "Family trip", "decidedBy": null, "decidedAt": null,
+    "createdAt": "2026-12-14T07:00:00Z" },
+  "message": "Leave request created successfully" }
+```
+
+| Status | When |
+|--------|------|
+| 400 | Missing `type` / `durationType` / `fromDate`, unknown enum value, `toDate` before `fromDate`, longer than 366 days, `HALF_DAY` without session or over several days, `RANGE` without times, time outside the shift or not a multiple of the step, no working hours |
+| 401 / 403 | No token / no permission |
+| 409 | Overlaps a `PENDING` or `APPROVED` request of the same user |
+
+### GET /leave-requests/me 🔒
+
+All roles. Requests of the caller, newest first. **Query:** `status`, `month` (`yyyy-MM`, requests that touch the month), `page`, `size`, `sort`.
+Response: `data` is `{ meta, result[] }` like the other lists, `result` holds the objects above. 400 when `month` is not `yyyy-MM` or `status` is unknown.
+
+### GET /leave-requests 🔒
+
+HR, MANAGER, SUPER_ADMIN. Same response and query as `/me`, plus `userId` to filter one person.
+
+### PUT /leave-requests/{id}/approve 🔒
+### PUT /leave-requests/{id}/reject 🔒
+
+HR, MANAGER, SUPER_ADMIN (and the "who decides" rule above). No body. Only a `PENDING` request.
+`approve` sets `APPROVED`, `decidedBy`, `decidedAt`, then recomputes the past days of the request and every later day of the same year
+(paid leave is spent in date order, so a later request can lose its balance). `reject` sets `REJECTED` and changes no number.
+
+| Status | When |
+|--------|------|
+| 400 | The caller is the owner of the request |
+| 401 / 403 | No token / no permission / role not enough for this request |
+| 404 | Request not found |
+| 409 | Request is not `PENDING` |
+
+### PUT /leave-requests/{id}/cancel 🔒
+
+All roles. The owner can cancel their own `PENDING` or `APPROVED` request. Someone else can cancel it only if they are allowed to decide it.
+Cancelling an `APPROVED` request recomputes the past days like `approve`, and the balance is given back.
+Errors: 401 / 403, 404, 409 (request is `REJECTED` or `CANCELLED`).
 
 ---
 
@@ -1321,3 +1403,9 @@ values still held by soft deleted rows), 405 unsupported method, 400 unreadable 
 | POST | /leave-entitlements | 🔒 | Add a GRANT / ADJUST line to the leave ledger |
 | GET | /leave-entitlements/users/{userId} | 🔒 | Leave ledger and balance of a user (filter `year`) |
 | GET | /leave-entitlements/me | 🔒 | Leave ledger and balance of the caller (filter `year`) |
+| POST | /leave-requests | 🔒 | Create a leave request (PENDING) |
+| GET | /leave-requests/me | 🔒 | Leave requests of the caller (filters `status`, `month`) |
+| GET | /leave-requests | 🔒 | All leave requests (filters `status`, `userId`, `month`) |
+| PUT | /leave-requests/{id}/approve | 🔒 | Approve a PENDING request |
+| PUT | /leave-requests/{id}/reject | 🔒 | Reject a PENDING request |
+| PUT | /leave-requests/{id}/cancel | 🔒 | Cancel a PENDING or APPROVED request |

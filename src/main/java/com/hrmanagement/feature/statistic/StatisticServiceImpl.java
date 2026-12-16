@@ -1,6 +1,7 @@
 package com.hrmanagement.feature.statistic;
 
 import com.hrmanagement.feature.leave.LeaveBalanceService;
+import com.hrmanagement.feature.leave.LeaveRequestQuery;
 import com.hrmanagement.feature.statistic.summary.AttendanceDailySummaryRepository;
 import com.hrmanagement.feature.statistic.summary.MonthlyTotals;
 import org.springframework.stereotype.Service;
@@ -22,13 +23,16 @@ public class StatisticServiceImpl implements StatisticService {
     private final AttendanceDailySummaryRepository summaryRepository;
     private final UserRepository userRepository;
     private final LeaveBalanceService leaveBalanceService;
+    private final LeaveRequestQuery leaveRequestQuery;
     private final Clock clock;
 
     public StatisticServiceImpl(AttendanceDailySummaryRepository summaryRepository,
-            UserRepository userRepository, LeaveBalanceService leaveBalanceService, Clock clock) {
+            UserRepository userRepository, LeaveBalanceService leaveBalanceService,
+            LeaveRequestQuery leaveRequestQuery, Clock clock) {
         this.summaryRepository = summaryRepository;
         this.userRepository = userRepository;
         this.leaveBalanceService = leaveBalanceService;
+        this.leaveRequestQuery = leaveRequestQuery;
         this.clock = clock;
     }
 
@@ -49,9 +53,12 @@ public class StatisticServiceImpl implements StatisticService {
         MonthlyTotals totals = summaryRepository.sumByUserAndRange(
                 userId, target.atDay(1), target.atEndOfMonth());
 
-        // Remaining leave is per YEAR, the other fields are per month. Overtime, paid leave and the
-        // request count stay null until phases 5 and 6
+        // Remaining leave is per YEAR, the other fields are per month. Overtime stays null until phase 6
         double remainingLeaveHours = leaveBalanceService.getBalance(userId, target.getYear()).remainingHours();
+        // Requests are counted by the month they were CREATED in, not the month of the leave
+        int leaveRequestCount = (int) leaveRequestQuery.countApprovedCreatedBetween(userId,
+                target.atDay(1).atStartOfDay(clock.getZone()).toInstant(),
+                target.plusMonths(1).atDay(1).atStartOfDay(clock.getZone()).toInstant());
         return new AttendanceStatisticsResponse(
                 userId,
                 target.toString(),
@@ -59,10 +66,10 @@ public class StatisticServiceImpl implements StatisticService {
                 totals.asOfDate(),
                 totals.workedHours(),
                 null,
-                null,
+                totals.paidLeaveHours(),
                 totals.unpaidLeaveHours(),
                 remainingLeaveHours,
-                null,
+                leaveRequestCount,
                 totals.lateCount(),
                 totals.earlyLeaveCount(),
                 totals.incompleteDays());
