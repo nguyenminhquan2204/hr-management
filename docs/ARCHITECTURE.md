@@ -130,12 +130,24 @@ feature/
 └── dashboard/               # Summary counts (users, companies, roles, permissions)
 ```
 
-Large features may group related classes in a sub-package. Controller, `*Service`, `*ServiceImpl` and `dto/` stay at the feature root:
+Large features are split into sub-packages (keep each folder to roughly 8 files or fewer). Each sub-package owns its entity, repository, service, controller and `dto/`:
 
 ```
+feature/leave/
+├── entitlement/   # LeaveEntitlement ledger (GRANT / ADJUST) + controller, service, dto/
+├── request/       # LeaveRequest, approval flow, validator, specification, query + controller, service, dto/
+├── balance/       # LeaveBalance, LeaveBalanceService, LeaveUsageProvider
+└── calc/          # LeaveHoursCalculator, LeaveSpan, TimeSlot (pure calculation)
+
 feature/statistic/
 ├── StatisticController, StatisticService, StatisticServiceImpl, dto/   # read API
-└── summary/    # AttendanceDailySummary (+ repository, MonthlyTotals), calculator, batch processor, job, DailySummaryService, RecomputeService
+└── summary/       # AttendanceDailySummary, repository, DailySummaryService, RecomputeService, SummaryLeaveUsageProvider
+    ├── calc/      # DailySummaryCalculator, DailySummaryResult, LeavePlan, LeavePlanFactory, DayLeave, MonthlyTotals
+    └── job/       # DailySummaryJob, DailySummaryBatchProcessor
+
+feature/holiday/
+├── Holiday + controller, service, repository, dto/
+└── calendar/      # WorkCalendar, WorkCalendarImpl
 ```
 
 ### Config Package Structure

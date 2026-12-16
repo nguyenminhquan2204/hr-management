@@ -1,5 +1,7 @@
 package com.hrmanagement.feature.statistic.summary;
 
+import com.hrmanagement.feature.statistic.summary.calc.MonthlyTotals;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -15,7 +17,7 @@ public interface AttendanceDailySummaryRepository extends JpaRepository<Attendan
 
     /** One aggregate query for a user and a date range (both ends included). Always returns one row. */
     @Query("""
-            SELECT new com.hrmanagement.feature.statistic.summary.MonthlyTotals(
+            SELECT new com.hrmanagement.feature.statistic.summary.calc.MonthlyTotals(
                 COALESCE(SUM(s.workedHours), 0.0),
                 COALESCE(SUM(s.paidLeaveHours), 0.0),
                 COALESCE(SUM(s.unpaidLeaveHours), 0.0),

@@ -1,9 +1,9 @@
 package com.hrmanagement.feature.statistic;
 
-import com.hrmanagement.feature.leave.LeaveBalanceService;
-import com.hrmanagement.feature.leave.LeaveRequestQuery;
+import com.hrmanagement.feature.leave.balance.LeaveBalanceService;
+import com.hrmanagement.feature.leave.request.LeaveRequestQuery;
 import com.hrmanagement.feature.statistic.summary.AttendanceDailySummaryRepository;
-import com.hrmanagement.feature.statistic.summary.MonthlyTotals;
+import com.hrmanagement.feature.statistic.summary.calc.MonthlyTotals;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

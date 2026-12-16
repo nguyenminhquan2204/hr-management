@@ -1,5 +1,7 @@
 package com.hrmanagement.feature.statistic.summary;
 
+import com.hrmanagement.feature.statistic.summary.calc.DailySummaryResult;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

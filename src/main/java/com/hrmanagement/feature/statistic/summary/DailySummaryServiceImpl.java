@@ -1,5 +1,7 @@
 package com.hrmanagement.feature.statistic.summary;
 
+import com.hrmanagement.feature.statistic.summary.job.DailySummaryBatchProcessor;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -9,7 +11,7 @@ import org.springframework.stereotype.Service;
 
 import com.hrmanagement.exception.InvalidRequestException;
 import com.hrmanagement.exception.ResourceNotFoundException;
-import com.hrmanagement.feature.holiday.WorkCalendar;
+import com.hrmanagement.feature.holiday.calendar.WorkCalendar;
 import com.hrmanagement.feature.statistic.dto.RecomputeResponse;
 import com.hrmanagement.feature.user.User;
 import com.hrmanagement.feature.user.UserRepository;
