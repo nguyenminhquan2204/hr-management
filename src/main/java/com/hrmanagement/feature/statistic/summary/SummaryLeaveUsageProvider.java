@@ -3,7 +3,7 @@ package com.hrmanagement.feature.statistic.summary;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.hrmanagement.feature.leave.LeaveUsageProvider;
+import com.hrmanagement.feature.leave.balance.LeaveUsageProvider;
 
 import java.time.LocalDate;
 

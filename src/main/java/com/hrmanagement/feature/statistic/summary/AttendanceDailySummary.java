@@ -1,5 +1,7 @@
 package com.hrmanagement.feature.statistic.summary;
 
+import com.hrmanagement.feature.statistic.summary.calc.DailySummaryResult;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

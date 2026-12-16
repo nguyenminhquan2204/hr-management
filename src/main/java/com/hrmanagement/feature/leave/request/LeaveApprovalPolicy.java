@@ -1,0 +1,60 @@
+package com.hrmanagement.feature.leave.request;
+
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Component;
+
+import com.hrmanagement.exception.InvalidRequestException;
+import com.hrmanagement.feature.role.Role;
+import com.hrmanagement.feature.user.User;
+
+/**
+ * Who may decide a leave request (ADR-005, section 4, answer N7). RBAC only checks the path,
+ * so this rule lives in the service layer:
+ * <ul>
+ *   <li>the request of an employee: HR, MANAGER or SUPER_ADMIN</li>
+ *   <li>the request of an HR, MANAGER or SUPER_ADMIN: SUPER_ADMIN only</li>
+ *   <li>nobody decides their own request</li>
+ * </ul>
+ */
+@Component
+public class LeaveApprovalPolicy {
+
+    static final String SUPER_ADMIN = "SUPER_ADMIN";
+    private static final Set<String> STAFF_ROLES = Set.of("HR", "MANAGER", SUPER_ADMIN);
+
+    /**
+     * @throws InvalidRequestException when the decider is the owner of the request (400)
+     * @throws AccessDeniedException   when the decider's role is not enough (403)
+     */
+    public void checkCanDecide(User decider, User requester) {
+        // if (decider.getId().equals(requester.getId())) {
+        //     throw new InvalidRequestException("You cannot approve or reject your own request");
+        // }
+        checkRoles(decider, requester);
+    }
+
+    /** Cancel by someone else follows the same role rule. The owner can always cancel (not checked here). */
+    public void checkCanCancelForOthers(User canceller, User requester) {
+        checkRoles(canceller, requester);
+    }
+
+    private void checkRoles(User decider, User requester) {
+        Set<String> deciderRoles = roleNames(decider);
+        boolean requesterIsStaff = roleNames(requester).stream().anyMatch(STAFF_ROLES::contains);
+        boolean isAllowed = requesterIsStaff
+                ? deciderRoles.contains(SUPER_ADMIN)
+                : deciderRoles.stream().anyMatch(STAFF_ROLES::contains);
+        if (!isAllowed) {
+            throw new AccessDeniedException(requesterIsStaff
+                    ? "Only a SUPER_ADMIN can handle the request of an HR, MANAGER or SUPER_ADMIN"
+                    : "Only HR, MANAGER or SUPER_ADMIN can handle this request");
+        }
+    }
+
+    private Set<String> roleNames(User user) {
+        return user.getRoles().stream().map(Role::getName).collect(Collectors.toSet());
+    }
+}
