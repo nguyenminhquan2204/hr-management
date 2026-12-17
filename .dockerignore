@@ -1,0 +1,17 @@
+# Keep out of the build context: smaller, faster builds, no leaked secrets
+.git
+.idea
+.vscode
+.claude
+docs
+target
+mysql-data
+uploads
+*.md
+*.MD
+# Real config contains secrets: mount at runtime, never bake into the image
+src/main/resources/application.yml
+src/main/resources/application-test.yml
+.env
+docker-compose*.yml
+Dockerfile

@@ -1,0 +1,64 @@
+# Run: docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+name: hr-management-prod
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: hr_management
+      TZ: Asia/Ho_Chi_Minh
+    # Bind to 127.0.0.1 only (the Docker host itself), do NOT expose to the outside network.
+    # Use port 3307 to avoid clashing with a local MySQL (3306).
+    # On the server: connect through an SSH tunnel (DBeaver > SSH tab), do not change it to "3307:3306".
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    image: hr-management:latest
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy   # wait until MySQL is ready before starting the app
+    ports:
+      - "8686:8686"
+    environment:
+      # Spring "relaxed binding": environment variables override values in application.yml
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/hr_management?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
+      JWT_SECRET: ${JWT_SECRET}
+      APP_ATTENDANCE_API_KEY: ${ATTENDANCE_API_KEY}
+      APP_UPLOAD_BASE_DIR: /app/uploads
+      SPRING_JPA_SHOW_SQL: "false"
+      SPRINGDOC_SWAGGER_UI_ENABLED: "true"   # disable Swagger in production
+      # APP_SEED_DATA: "true"
+    volumes:
+      # Shared config (port, multipart, upload...), read-only. Taken from application.example.yml
+      - ./application.prod.yml:/app/config/application.yml:ro
+      # Uploaded images must live outside the container, otherwise they are lost on redeploy
+      - uploads:/app/uploads
+    healthcheck:
+      # The JRE image has no curl, so use bash to check that the port is open
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/localhost/8686'"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+volumes:
+  mysql-data:
+  uploads:
