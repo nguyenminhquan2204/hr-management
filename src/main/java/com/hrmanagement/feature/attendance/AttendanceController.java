@@ -45,13 +45,13 @@ public class AttendanceController {
     @GetMapping
     public ResponseEntity<ApiResponse<ResultPaginationDTO>> getAll(@ParameterObject Pageable pageable) {
         return ResponseEntity.ok(ApiResponse.success(
-                "Attendances retrieved successfully", attendanceService.getAll(pageable)));
+                messages.get("success.attendance.list"), attendanceService.getAll(pageable)));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<AttendanceResponse>> getById(@PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.success(
-                "Attendance retrieved successfully", attendanceService.getById(id)));
+                messages.get("success.attendance.get"), attendanceService.getById(id)));
     }
 
     @PostMapping
@@ -69,7 +69,7 @@ public class AttendanceController {
     public ResponseEntity<ApiResponse<AttendanceResponse>> checkIn(
             @Valid @RequestBody AttendanceCheckRequest request) {
         return ResponseEntity.ok(ApiResponse.success(
-                "Checked in successfully", attendanceService.checkIn(request.email())));
+                messages.get("success.attendance.checkIn"), attendanceService.checkIn(request.email())));
     }
 
     @SecurityRequirement(name = OpenAPIConfig.API_KEY_SCHEME)
@@ -77,14 +77,14 @@ public class AttendanceController {
     public ResponseEntity<ApiResponse<AttendanceResponse>> checkOut(
             @Valid @RequestBody AttendanceCheckRequest request) {
         return ResponseEntity.ok(ApiResponse.success(
-                "Checked out successfully", attendanceService.checkOut(request.email())));
+                messages.get("success.attendance.checkOut"), attendanceService.checkOut(request.email())));
     }
 
     @PutMapping
     public ResponseEntity<ApiResponse<AttendanceResponse>> update(
             @Valid @RequestBody UpdateAttendanceRequest request) {
         return ResponseEntity.ok(ApiResponse.success(
-                "Attendance updated successfully", attendanceService.update(request)));
+                messages.get("success.attendance.update"), attendanceService.update(request)));
     }
 
     @DeleteMapping("/{id}")

@@ -889,3 +889,4 @@ feature/{name}/
 - `validation.*` texts are NOT `MessageFormat`: no apostrophe, use `{min}` / `{max}` / `{value}` from the annotation
 - In tests, check `getMessageKey()` for a service exception, not the English text
 - Do not put internal details (paths, SQL, system error text) into a message: write them to the log
+- `MessageKeyUsageTest` enforces these rules: no sentence in code, every key exists, no unused key. Delete a key from the bundles when you remove its last use

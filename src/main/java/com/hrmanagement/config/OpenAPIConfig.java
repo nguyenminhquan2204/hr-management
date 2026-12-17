@@ -2,6 +2,7 @@ package com.hrmanagement.config;
 
 import java.util.List;
 
+import org.springdoc.core.customizers.OperationCustomizer;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -11,9 +12,13 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.License;
+import io.swagger.v3.oas.models.media.StringSchema;
+import io.swagger.v3.oas.models.parameters.HeaderParameter;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
+
+import com.hrmanagement.config.i18n.I18nConfig;
 
 @Configuration
 public class OpenAPIConfig {
@@ -92,5 +97,26 @@ public class OpenAPIConfig {
 						.addSecuritySchemes("Bearer Authentication", createBearerScheme())
 						.addSecuritySchemes(API_KEY_SCHEME, createApiKeyScheme()));
 		// @formatter:on
+	}
+
+	/**
+	 * Adds an "Accept-Language" dropdown (en, vi) to every endpoint in Swagger UI,
+	 * so the multi-language messages (ADR-006) can be tried without another tool.
+	 */
+	@Bean
+	OperationCustomizer acceptLanguageHeader() {
+		return (operation, handlerMethod) -> {
+			List<String> languages = I18nConfig.SUPPORTED_LOCALES.stream()
+					.map(locale -> locale.getLanguage()).toList();
+			StringSchema schema = new StringSchema();
+			schema.setEnum(languages);
+			schema.setDefault(I18nConfig.DEFAULT_LOCALE.getLanguage());
+			operation.addParametersItem(new HeaderParameter()
+					.name("Accept-Language")
+					.description("Language of the response messages: " + String.join(", ", languages))
+					.required(false)
+					.schema(schema));
+			return operation;
+		};
 	}
 }

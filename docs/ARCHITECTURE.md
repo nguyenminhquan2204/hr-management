@@ -235,7 +235,9 @@ Dependency rules:
 - `ResourceNotFoundException` / `DuplicateResourceException`: the handler translates the resource and field names (`resource.user`, `field.email`)
 - DTO validation: `message = "{validation.xxx}"`. Success messages: `messages.get("success.<area>.<action>")` in the controller
 - Not translated on purpose: logs, DB data (role and permission names), startup config errors (`*Properties`, `DatabaseSeeder`)
-- Known gap: the default texts inside `ApiResponse` ("Success", "Created successfully") when a controller calls `success(data)` without a message
+- Every controller passes `messages.get(...)` to `ApiResponse.success / created`. The default texts inside `ApiResponse` ("Success", "Created successfully") are not used by any controller
+- Guard: `MessageKeyUsageTest` reads the source and fails on a sentence in code, a key missing in `messages.properties`, or an unused key
+- Not translated: the `error` label of an error body ("Not Found", "Bad Request"), it is a stable code for clients
 
 ### Audit Fields
 - Business entities extend `BaseEntity`: `createdAt`, `updatedAt`, `createdBy`, `updatedBy`,

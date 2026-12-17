@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.hrmanagement.config.i18n.Messages;
 import com.hrmanagement.dto.ApiResponse;
 import com.hrmanagement.feature.leave.entitlement.dto.CreateLeaveEntitlementRequest;
 import com.hrmanagement.feature.leave.entitlement.dto.LeaveEntitlementResponse;
@@ -24,7 +25,10 @@ public class LeaveEntitlementController {
 
     private final LeaveEntitlementService leaveEntitlementService;
 
-    public LeaveEntitlementController(LeaveEntitlementService leaveEntitlementService) {
+    private final Messages messages;
+
+    public LeaveEntitlementController(LeaveEntitlementService leaveEntitlementService, Messages messages) {
+        this.messages = messages;
         this.leaveEntitlementService = leaveEntitlementService;
     }
 
@@ -32,20 +36,20 @@ public class LeaveEntitlementController {
     public ResponseEntity<ApiResponse<LeaveEntitlementResponse>> create(
             @Valid @RequestBody CreateLeaveEntitlementRequest request) {
         return ResponseEntity.status(201).body(ApiResponse.created(
-                "Leave entitlement created successfully", leaveEntitlementService.create(request)));
+                messages.get("success.entitlement.create"), leaveEntitlementService.create(request)));
     }
 
     @GetMapping("/me")
     public ResponseEntity<ApiResponse<LeaveLedgerResponse>> getMine(
             @RequestParam(required = false) Integer year) {
         return ResponseEntity.ok(ApiResponse.success(
-                "Leave ledger retrieved successfully", leaveEntitlementService.getMyLedger(year)));
+                messages.get("success.entitlement.ledger"), leaveEntitlementService.getMyLedger(year)));
     }
 
     @GetMapping("/users/{userId}")
     public ResponseEntity<ApiResponse<LeaveLedgerResponse>> getByUser(
             @PathVariable Long userId, @RequestParam(required = false) Integer year) {
         return ResponseEntity.ok(ApiResponse.success(
-                "Leave ledger retrieved successfully", leaveEntitlementService.getLedger(userId, year)));
+                messages.get("success.entitlement.ledger"), leaveEntitlementService.getLedger(userId, year)));
     }
 }

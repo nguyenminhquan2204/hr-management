@@ -53,7 +53,7 @@ public class LeaveRequestController {
             @ParameterObject @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
         return ResponseEntity.ok(ApiResponse.success(
-                "Leave requests retrieved successfully", leaveRequestService.getMine(filter, pageable)));
+                messages.get("success.leave.list"), leaveRequestService.getMine(filter, pageable)));
     }
 
     @GetMapping
@@ -62,24 +62,24 @@ public class LeaveRequestController {
             @ParameterObject @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
         return ResponseEntity.ok(ApiResponse.success(
-                "Leave requests retrieved successfully", leaveRequestService.getAll(filter, pageable)));
+                messages.get("success.leave.list"), leaveRequestService.getAll(filter, pageable)));
     }
 
     @PutMapping("/{id}/cancel")
     public ResponseEntity<ApiResponse<LeaveRequestResponse>> cancel(@PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.success(
-                "Leave request cancelled successfully", leaveRequestService.cancel(id)));
+                messages.get("success.leave.cancel"), leaveRequestService.cancel(id)));
     }
 
     @PutMapping("/{id}/approve")
     public ResponseEntity<ApiResponse<LeaveRequestResponse>> approve(@PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.success(
-                "Leave request approved successfully", leaveRequestService.approve(id)));
+                messages.get("success.leave.approve"), leaveRequestService.approve(id)));
     }
 
     @PutMapping("/{id}/reject")
     public ResponseEntity<ApiResponse<LeaveRequestResponse>> reject(@PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.success(
-                "Leave request rejected successfully", leaveRequestService.reject(id)));
+                messages.get("success.leave.reject"), leaveRequestService.reject(id)));
     }
 }
