@@ -47,13 +47,13 @@ public class HolidayController {
             @ParameterObject @PageableDefault(sort = "holidayDate", direction = Sort.Direction.ASC)
             Pageable pageable) {
         return ResponseEntity.ok(ApiResponse.success(
-                "Holidays retrieved successfully", holidayService.getAll(year, pageable)));
+                messages.get("success.holiday.list"), holidayService.getAll(year, pageable)));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<HolidayResponse>> getById(@PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.success(
-                "Holiday retrieved successfully", holidayService.getById(id)));
+                messages.get("success.holiday.get"), holidayService.getById(id)));
     }
 
     @PostMapping
@@ -69,7 +69,7 @@ public class HolidayController {
     public ResponseEntity<ApiResponse<HolidayResponse>> update(
             @Valid @RequestBody UpdateHolidayRequest request) {
         return ResponseEntity.ok(ApiResponse.success(
-                "Holiday updated successfully", holidayService.update(request)));
+                messages.get("success.holiday.update"), holidayService.update(request)));
     }
 
     @DeleteMapping("/{id}")

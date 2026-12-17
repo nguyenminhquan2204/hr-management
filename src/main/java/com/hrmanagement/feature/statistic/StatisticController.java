@@ -42,7 +42,7 @@ public class StatisticController {
     public ResponseEntity<ApiResponse<AttendanceStatisticsResponse>> getMine(
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month) {
         return ResponseEntity.ok(ApiResponse.success(
-                "Statistics retrieved successfully", statisticService.getMyStatistics(month)));
+                messages.get("success.statistic.get"), statisticService.getMyStatistics(month)));
     }
 
     @GetMapping("/users/{userId}")
@@ -50,7 +50,7 @@ public class StatisticController {
             @PathVariable Long userId,
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month) {
         return ResponseEntity.ok(ApiResponse.success(
-                "Statistics retrieved successfully", statisticService.getUserStatistics(userId, month)));
+                messages.get("success.statistic.get"), statisticService.getUserStatistics(userId, month)));
     }
 
     @PostMapping("/recompute")

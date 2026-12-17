@@ -109,7 +109,7 @@ public class AuthController {
 
         String email = jwt.getSubject();
         UserResponse userResponse = authService.getMe(email);
-        return ResponseEntity.ok(ApiResponse.success(userResponse));
+        return ResponseEntity.ok(ApiResponse.success(messages.get("success.common"), userResponse));
     }
 
     private String extractRefreshToken(RefreshRequest body, HttpServletRequest request) {
