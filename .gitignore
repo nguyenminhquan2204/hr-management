@@ -40,3 +40,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Docker deploy ###
+.env
+application.prod.yml
