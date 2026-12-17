@@ -7,8 +7,8 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
 public record CreateHolidayRequest(
-        @NotNull(message = "Holiday date must not be null") LocalDate holidayDate,
-        @NotBlank(message = "Holiday name must not be blank")
-        @Size(max = 255, message = "Holiday name must be at most 255 characters") String name
+        @NotNull(message = "{validation.holiday.date.required}") LocalDate holidayDate,
+        @NotBlank(message = "{validation.holiday.name.required}")
+        @Size(max = 255, message = "{validation.holiday.name.max}") String name
 ) {
 }

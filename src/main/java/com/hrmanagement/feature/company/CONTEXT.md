@@ -50,3 +50,5 @@ the full lifecycle management (create, read, update, soft delete) for company re
 
 ## Refactor Log
 (No changes yet — add entries here when the module is modified.)
+
+- **Messages (ADR-006)**: errors use `LocalizedMessage` keys, success and validation texts are keys too. Add new texts to `messages.properties` and `messages_vi.properties` (PROJECT-RULES section 19).

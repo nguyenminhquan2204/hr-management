@@ -14,14 +14,14 @@ import com.hrmanagement.util.constant.LeaveEntitlementKindEnum;
  * ADJUST needs a note and a non-zero value) are checked in the service.
  */
 public record CreateLeaveEntitlementRequest(
-        @NotNull(message = "User id must not be null") Long userId,
-        @NotNull(message = "Year must not be null")
-        @Min(value = 2000, message = "Year must be 2000 or later")
-        @Max(value = 2100, message = "Year must be 2100 or earlier") Integer year,
-        @NotNull(message = "Kind must not be null (GRANT or ADJUST)") LeaveEntitlementKindEnum kind,
-        @NotNull(message = "Hours must not be null")
-        @DecimalMin(value = "-1000", message = "Hours must be at least -1000")
-        @DecimalMax(value = "1000", message = "Hours must be at most 1000") Double hours,
-        @Size(max = 255, message = "Note must be at most 255 characters") String note
+        @NotNull(message = "{validation.entitlement.userId.required}") Long userId,
+        @NotNull(message = "{validation.year.required}")
+        @Min(value = 2000, message = "{validation.year.min}")
+        @Max(value = 2100, message = "{validation.year.max}") Integer year,
+        @NotNull(message = "{validation.entitlement.kind.required}") LeaveEntitlementKindEnum kind,
+        @NotNull(message = "{validation.hours.required}")
+        @DecimalMin(value = "-1000", message = "{validation.hours.min}")
+        @DecimalMax(value = "1000", message = "{validation.hours.max}") Double hours,
+        @Size(max = 255, message = "{validation.note.max}") String note
 ) {
 }

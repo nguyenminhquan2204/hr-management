@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.hrmanagement.exception.DuplicateResourceException;
 import com.hrmanagement.exception.InvalidTokenException;
+import com.hrmanagement.exception.LocalizedMessage;
 import com.hrmanagement.exception.ResourceNotFoundException;
 import com.hrmanagement.feature.auth.dto.LoginRequest;
 import com.hrmanagement.feature.auth.dto.LoginResponse;
@@ -107,14 +108,14 @@ public class AuthServiceImpl implements AuthService {
         String tokenHash = hashToken(rawRefreshToken);
 
         RefreshToken storedToken = refreshTokenRepository.findByToken(tokenHash)
-                .orElseThrow(() -> new InvalidTokenException("Invalid refresh token"));
+                .orElseThrow(() -> new InvalidTokenException(LocalizedMessage.of("error.auth.refreshToken.invalid")));
 
         if (storedToken.isRevoked()) {
-            throw new InvalidTokenException("Refresh token has been revoked");
+            throw new InvalidTokenException(LocalizedMessage.of("error.auth.refreshToken.revoked"));
         }
 
         if (storedToken.getExpiresAt().isBefore(Instant.now())) {
-            throw new InvalidTokenException("Refresh token has expired");
+            throw new InvalidTokenException(LocalizedMessage.of("error.auth.refreshToken.expired"));
         }
 
         storedToken.setRevoked(true);
@@ -141,7 +142,7 @@ public class AuthServiceImpl implements AuthService {
         String tokenHash = hashToken(rawRefreshToken);
 
         RefreshToken storedToken = refreshTokenRepository.findByToken(tokenHash)
-                .orElseThrow(() -> new InvalidTokenException("Invalid refresh token"));
+                .orElseThrow(() -> new InvalidTokenException(LocalizedMessage.of("error.auth.refreshToken.invalid")));
 
         storedToken.setRevoked(true);
         refreshTokenRepository.save(storedToken);

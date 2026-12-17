@@ -225,6 +225,17 @@ Dependency rules:
 - Handled: custom exceptions (404, 409, 400, 401), `BadCredentialsException`, validation (400 with `details`), `DataIntegrityViolationException` (409), unreadable body, bad param type, wrong method (405), catch-all 500
 - Exceptions do not extend a shared `AppException` (PROJECT-RULES.md section 9 expects one)
 - No stack traces or SQL errors exposed to client
+- Message text is translated, see "Multi-language (i18n)" below
+
+### Multi-language (i18n)
+- Decision: `docs/decisions/006-i18n-strategy.md`. Languages: `en` (default), `vi`. Chosen by the `Accept-Language` header
+- `config/i18n/I18nConfig`: `MessageSource` (files `messages.properties`, `messages_vi.properties`), `AcceptHeaderLocaleResolver`, and the MVC validator that reads the same files
+- `config/i18n/Messages`: the one helper to translate a key. `get(key, args)` inside MVC, `get(request, key, args)` in filters and security handlers (they run before `DispatcherServlet`, so the language is not set yet)
+- Exceptions carry a key, not a sentence: `new InvalidRequestException(LocalizedMessage.of("error.x", arg))` (also `ConflictException`, `InvalidTokenException`, `FileUploadException`, `LocalizedAccessDeniedException`). The plain `String` constructors still exist and are not translated
+- `ResourceNotFoundException` / `DuplicateResourceException`: the handler translates the resource and field names (`resource.user`, `field.email`)
+- DTO validation: `message = "{validation.xxx}"`. Success messages: `messages.get("success.<area>.<action>")` in the controller
+- Not translated on purpose: logs, DB data (role and permission names), startup config errors (`*Properties`, `DatabaseSeeder`)
+- Known gap: the default texts inside `ApiResponse` ("Success", "Created successfully") when a controller calls `success(data)` without a message
 
 ### Audit Fields
 - Business entities extend `BaseEntity`: `createdAt`, `updatedAt`, `createdBy`, `updatedBy`,

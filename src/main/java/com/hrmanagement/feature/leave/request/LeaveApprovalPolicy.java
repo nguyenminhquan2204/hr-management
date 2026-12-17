@@ -3,10 +3,11 @@ package com.hrmanagement.feature.leave.request;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 
 import com.hrmanagement.exception.InvalidRequestException;
+import com.hrmanagement.exception.LocalizedAccessDeniedException;
+import com.hrmanagement.exception.LocalizedMessage;
 import com.hrmanagement.feature.role.Role;
 import com.hrmanagement.feature.user.User;
 
@@ -27,7 +28,7 @@ public class LeaveApprovalPolicy {
 
     /**
      * @throws InvalidRequestException when the decider is the owner of the request (400)
-     * @throws AccessDeniedException   when the decider's role is not enough (403)
+     * @throws LocalizedAccessDeniedException when the decider's role is not enough (403)
      */
     public void checkCanDecide(User decider, User requester) {
         // if (decider.getId().equals(requester.getId())) {
@@ -48,9 +49,9 @@ public class LeaveApprovalPolicy {
                 ? deciderRoles.contains(SUPER_ADMIN)
                 : deciderRoles.stream().anyMatch(STAFF_ROLES::contains);
         if (!isAllowed) {
-            throw new AccessDeniedException(requesterIsStaff
-                    ? "Only a SUPER_ADMIN can handle the request of an HR, MANAGER or SUPER_ADMIN"
-                    : "Only HR, MANAGER or SUPER_ADMIN can handle this request");
+            throw new LocalizedAccessDeniedException(LocalizedMessage.of(requesterIsStaff
+                    ? "error.leave.decide.superAdminOnly"
+                    : "error.leave.decide.staffOnly"));
         }
     }
 

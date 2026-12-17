@@ -5,8 +5,8 @@ import jakarta.validation.constraints.NotBlank;
 
 /** Body for check-in and check-out. The employee is identified by email. */
 public record AttendanceCheckRequest(
-        @NotBlank(message = "Email must not be blank")
-        @Email(message = "Invalid email format")
+        @NotBlank(message = "{validation.email.required}")
+        @Email(message = "{validation.email.invalidFormat}")
         String email
 ) {
 }

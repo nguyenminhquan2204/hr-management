@@ -1,6 +1,6 @@
 # Project Status
 
-> Last updated: 2026-12-14 | By: @dev | Session: #11
+> Last updated: 2026-12-17 | By: @dev | Session: #12
 >
 > AI: update this file at the end of every session when asked.
 > Follow this exact format. Keep it concise — under 80 lines.
@@ -13,11 +13,13 @@
 - ✅ Attendance CRUD + check-in / check-out by API key (`ApiKeyAuthenticationFilter`) + CONTEXT.md
 - ✅ `PermissionCatalog` (43 permissions) + `PermissionSynchronizer`: adds missing permissions to an existing DB when `app.seed-data=true`
 - ✅ Audit fields + soft delete: `BaseEntity` on users, companies, roles, permissions, attendances; `*_by` = user id from JWT `userId`; 409 handler for `DataIntegrityViolationException`
+- ✅ Merged to `main` (checked in git 2026-12-17): ADR-005 phase 5 leave requests (PR #14), split of leave / statistic summary / holiday into sub-packages (PR #15), Dockerfile + `docker-compose.prod.yml` (PR #16)
 - ✅ Tests: full run 2026-12-14 on `feat/leave-requests` (phase 5): 458 tests, 4 failures, the same 4 as before (3 `AuthControllerTest`, 1 `AttendanceCheckInControllerTest.checkIn_afterSoftDelete_returns200`), all older than phase 1
 - ✅ Docs re-synced with code (2026-12-11, 2 passes): API_SPEC, DATABASE, ARCHITECTURE, CONTEXT.md of 7 features (`dashboard` has none, counts only)
 
 ## In Progress
-- ADR-005 attendance statistics (plan: `docs/decisions/005-implementation-phases.md`). Phases 0 to 4 merged (phase 4 = PR #13). Phase 5 (leave requests: `/api/v1/leave-requests` create, me, list, approve, reject, cancel; `LeaveHoursCalculator`; leave-aware `DailySummaryCalculator` with `LeavePlan`; `paidLeaveHours` and `leaveRequestCount` in statistics; docs and `CONTEXT.md` updated) coded on branch `feat/leave-requests` (from `main`), new tests pass, not committed or merged. Phase 6 (overtime requests) next.
+- i18n (ADR-006, branch `feat/i18n` from `main`, not committed): phases 1 to 5 coded (docs done too) (en + vi, `Accept-Language`, `Messages`, handler, 401/403, all features; new unit tests pass; Spring context and controller tests not run: MySQL was down). Next: run the full test suite with MySQL, then commit, push and merge. Startup config errors (`*Properties`, `DatabaseSeeder`) stay English on purpose. Defaults chosen without answers: en+vi, header only, no DB translation, before ADR-005 phase 6.
+- ADR-005 (plan: `docs/decisions/005-implementation-phases.md`) phases 0 to 5 are merged; phase 6 (overtime requests, same approval rule as leave) not started. Session #12 only read context and synced this file.
 
 ## Deferred Issues
 - **[P1]** `/dashboard`, `/auth/me`, `/auth/logout` are in the SecurityConfig WHITELIST (permitAll). Dashboard counts are public. Confirm intent. `/uploads/**` is public too.
@@ -36,8 +38,9 @@
 - **[P3]** `DatabaseSeeder` comment says "Permissions (21 records)", `PermissionCatalog` has 43 entries.
 - **[P3]** `Permission.method` accepts any string (only `@NotBlank`), not limited to real HTTP methods.
 - **[P3]** `DatabaseSeeder` writes the seeded users' default password to the log (`log.info`). Dev only (`app.seed-data`).
+- **[P2]** `LeaveApprovalPolicy.checkCanDecide`: the self-decision check is commented out, so `LeaveApprovalPolicyTest.selfDecision_isBadRequest` fails (also on clean `main`, 2026-12-17). Restore it or change the rule and test.
 - **[P3]** Leave requests (ADR-005 N8): a SUPER_ADMIN's request needs another SUPER_ADMIN. With one only, it can never be decided. A LATE or EARLY-LEAVE flag still counts on a day with a half-day leave (rule 3.5 says counted on their own).
-- **[P3]** No env variable is defined for `app.attendance.api-key` or `jwt.secret` (config files hold `edit this`).
+- **[P2]** No env variable is defined for `app.attendance.api-key` or `jwt.secret` (config files hold `edit this`). Raised from P3: `docker-compose.prod.yml` now exists, check how it passes secrets.
 
 ## Warnings
 - ⚠️ **Soft delete:** unique keys still count deleted rows (re-using a deleted email/name returns 409).
@@ -50,8 +53,9 @@
 - ⚠️ Integration tests need MySQL at `localhost:3306` (H2 is banned). Attendance integration tests were never run.
 
 ## Next Tasks
-0. Commit, push and merge `feat/leave-requests`, then ADR-005 phase 6 (overtime requests, same approval rule)
+0. ADR-005 phase 6 (overtime requests, same approval rule as leave)
 1. **[P1]** Decide on the public endpoints (dashboard, auth/me, auth/logout) and fix SecurityConfig or docs
+1b. **[P2]** Move `jwt.secret` and the attendance API key to env variables for prod; shorten the access token
 2. **[P2]** Decide attendance status rule (honor explicit status or not)
 3. **[P2]** Reload the RBAC cache after role / permission changes
 4. **[P2]** Fix test config key, then run the full test suite with MySQL up

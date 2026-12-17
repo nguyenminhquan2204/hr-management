@@ -52,3 +52,5 @@ User --[ManyToMany]--> Role     (join table: user_role)
 - `PasswordEncoder` — encode password khi tạo
 - `AttendanceRepository` (feature `attendance`) và `RefreshTokenRepository` (feature `auth`), dùng khi xóa user.
   Hai feature này cũng phụ thuộc ngược lại vào `user`, tạo vòng phụ thuộc (xem PROJECT-STATUS, Deferred Issues)
+
+- **Messages (ADR-006)**: errors use `LocalizedMessage` keys, success and validation texts are keys too. Add new texts to `messages.properties` and `messages_vi.properties` (PROJECT-RULES section 19).

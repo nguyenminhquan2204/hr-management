@@ -110,7 +110,7 @@ class LeaveEntitlementServiceImplTest {
     @DisplayName("create ADJUST - missing or blank note is rejected")
     void create_adjustWithoutNote_throws() {
         assertThatThrownBy(() -> service.create(request(LeaveEntitlementKindEnum.ADJUST, 4, null)))
-                .isInstanceOf(InvalidRequestException.class).hasMessageContaining("Note");
+                .isInstanceOf(InvalidRequestException.class).hasFieldOrPropertyWithValue("messageKey", "error.entitlement.adjust.noteRequired");
         assertThatThrownBy(() -> service.create(request(LeaveEntitlementKindEnum.ADJUST, 4, "   ")))
                 .isInstanceOf(InvalidRequestException.class);
         verify(entitlementRepository, never()).save(any());

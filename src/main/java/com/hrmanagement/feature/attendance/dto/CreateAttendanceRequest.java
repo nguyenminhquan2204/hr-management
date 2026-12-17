@@ -12,8 +12,8 @@ import java.time.LocalTime;
  * none = ABSENT, after work start time = LATE, otherwise PRESENT.
  */
 public record CreateAttendanceRequest(
-        @NotNull(message = "User ID must not be null") Long userId,
-        @NotNull(message = "Work date must not be null") LocalDate workDate,
+        @NotNull(message = "{validation.userId.required}") Long userId,
+        @NotNull(message = "{validation.workDate.required}") LocalDate workDate,
         LocalTime checkInTime,
         LocalTime checkOutTime,
         AttendanceStatusEnum status

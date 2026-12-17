@@ -7,7 +7,7 @@ import java.time.LocalDate;
 /** userId is optional: when null, every user is recomputed. */
 public record RecomputeRequest(
         Long userId,
-        @NotNull(message = "From date must not be null") LocalDate from,
-        @NotNull(message = "To date must not be null") LocalDate to
+        @NotNull(message = "{validation.fromDate.required}") LocalDate from,
+        @NotNull(message = "{validation.toDate.required}") LocalDate to
 ) {
 }

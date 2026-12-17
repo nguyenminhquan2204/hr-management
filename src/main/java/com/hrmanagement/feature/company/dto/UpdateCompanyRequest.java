@@ -4,8 +4,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 public record UpdateCompanyRequest(
-        @NotNull(message = "ID must not be null") Long id,
-        @NotBlank(message = "Company name must not be blank") String name,
+        @NotNull(message = "{validation.id.required}") Long id,
+        @NotBlank(message = "{validation.company.name.required}") String name,
         String description,
         String address,
         String logo

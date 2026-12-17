@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 
 import com.hrmanagement.config.properties.AttendanceProperties;
 import com.hrmanagement.exception.InvalidRequestException;
+import com.hrmanagement.exception.LocalizedMessage;
 import com.hrmanagement.util.constant.DayTypeEnum;
 
 import java.time.LocalDate;
@@ -39,7 +40,7 @@ public class WorkCalendarImpl implements WorkCalendar {
     @Override
     public List<LocalDate> workingDaysBetween(LocalDate from, LocalDate to) {
         if (from.isAfter(to)) {
-            throw new InvalidRequestException("'from' date must not be after 'to' date");
+            throw new InvalidRequestException(LocalizedMessage.of("error.range.fromAfterTo"));
         }
         // One query for the whole range, not one per day
         Set<LocalDate> holidays = Set.copyOf(holidayRepository.findHolidayDatesBetween(from, to));
@@ -52,7 +53,7 @@ public class WorkCalendarImpl implements WorkCalendar {
     @Override
     public Map<LocalDate, DayTypeEnum> dayTypesBetween(LocalDate from, LocalDate to) {
         if (from.isAfter(to)) {
-            throw new InvalidRequestException("'from' date must not be after 'to' date");
+            throw new InvalidRequestException(LocalizedMessage.of("error.range.fromAfterTo"));
         }
         Set<LocalDate> holidays = Set.copyOf(holidayRepository.findHolidayDatesBetween(from, to));
         Map<LocalDate, DayTypeEnum> types = new HashMap<>();

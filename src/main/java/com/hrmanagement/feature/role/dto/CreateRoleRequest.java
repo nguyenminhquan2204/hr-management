@@ -6,8 +6,8 @@ import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
 public record CreateRoleRequest(
-        @NotBlank(message = "Role name must not be blank") String name,
+        @NotBlank(message = "{validation.role.name.required}") String name,
         String description,
-        @NotNull(message = "Permission ID list must not be null") List<Long> permissionIds
+        @NotNull(message = "{validation.role.permissionIds.required}") List<Long> permissionIds
 ) {
 }

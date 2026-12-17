@@ -45,3 +45,5 @@ can work until this module exists.
 
 ## Refactor Log
 _No changes yet._
+
+- **Messages (ADR-006)**: errors use `LocalizedMessage` keys, success and validation texts are keys too. Add new texts to `messages.properties` and `messages_vi.properties` (PROJECT-RULES section 19).

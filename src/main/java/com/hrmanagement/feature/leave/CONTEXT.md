@@ -32,7 +32,7 @@ Units are working HOURS (double).
 - Status flow: `PENDING` to `APPROVED` / `REJECTED` (decider), `PENDING` or `APPROVED` to `CANCELLED` (owner, or someone allowed to decide).
   Anything else is 409. Reject and cancel of a PENDING request change no number.
 - `LeaveApprovalPolicy`: employee request by HR / MANAGER / SUPER_ADMIN; request of an HR / MANAGER / SUPER_ADMIN by SUPER_ADMIN only;
-  deciding your own request is 400, wrong role is 403 (`AccessDeniedException`, handled in `GlobalExceptionHandler`). Roles are read from the DB, not the JWT.
+  deciding your own request is 400, wrong role is 403 (`LocalizedAccessDeniedException`, translated in `GlobalExceptionHandler`). Roles are read from the DB, not the JWT.
   Open question N8 of the ADR: with one SUPER_ADMIN only, their own request can never be decided.
 - Approve and cancel-of-APPROVED call `RecomputeService.recomputePast(userId, fromDate, 31/12 of the year of toDate)`. The whole rest of the year is
   recomputed because paid leave is spent in date order: a new earlier request can take the balance of a later one. The balance does not carry over,
@@ -57,3 +57,5 @@ Module `LEAVE_REQUEST`: `CREATE_LEAVE_REQUEST`, `VIEW_MY_LEAVE_REQUESTS`, `CANCE
 - The response has no total hours per request (they depend on the calendar, see the statistics instead)
 - Editing a request (cancel it and create a new one)
 - Reversing a wrong line: add an opposite ADJUST (there is no delete)
+
+- **Messages (ADR-006)**: errors use `LocalizedMessage` keys, success and validation texts are keys too. Add new texts to `messages.properties` and `messages_vi.properties` (PROJECT-RULES section 19).

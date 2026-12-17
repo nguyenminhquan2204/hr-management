@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.hrmanagement.config.properties.AttendanceProperties;
 import com.hrmanagement.dto.ResultPaginationDTO;
 import com.hrmanagement.exception.DuplicateResourceException;
+import com.hrmanagement.exception.LocalizedMessage;
 import com.hrmanagement.exception.InvalidRequestException;
 import com.hrmanagement.exception.ResourceNotFoundException;
 import com.hrmanagement.security.SecurityUtil;
@@ -126,7 +127,7 @@ public class AttendanceServiceImpl implements AttendanceService {
 
         // HR marked this day as leave: employee cannot check in
         if (attendance.getStatus() == AttendanceStatusEnum.ON_LEAVE) {
-            throw new InvalidRequestException("Cannot check in on a day marked as ON_LEAVE");
+            throw new InvalidRequestException(LocalizedMessage.of("error.attendance.checkIn.onLeave"));
         }
 
         // Repeated check-in is allowed: overwrite the check-in time and clear the old check-out
@@ -144,7 +145,7 @@ public class AttendanceServiceImpl implements AttendanceService {
 
         Attendance attendance = attendanceRepository.findByUserIdAndWorkDate(user.getId(), today)
                 .filter(a -> a.getCheckInTime() != null)
-                .orElseThrow(() -> new InvalidRequestException("No check-in found for today"));
+                .orElseThrow(() -> new InvalidRequestException(LocalizedMessage.of("error.attendance.checkOut.noCheckIn")));
 
         // Repeated check-out is allowed: overwrite the check-out time
         attendance.setCheckOutTime(LocalTime.now(clock));
@@ -168,10 +169,10 @@ public class AttendanceServiceImpl implements AttendanceService {
     // Check-out without check-in, or check-out before check-in, is invalid
     private void validateTimes(LocalTime checkIn, LocalTime checkOut) {
         if (checkOut != null && checkIn == null) {
-            throw new InvalidRequestException("Check-out time requires a check-in time");
+            throw new InvalidRequestException(LocalizedMessage.of("error.attendance.checkOutTime.needsCheckIn"));
         }
         if (checkOut != null && checkOut.isBefore(checkIn)) {
-            throw new InvalidRequestException("Check-out time must not be before check-in time");
+            throw new InvalidRequestException(LocalizedMessage.of("error.attendance.checkOutTime.beforeCheckIn"));
         }
     }
 

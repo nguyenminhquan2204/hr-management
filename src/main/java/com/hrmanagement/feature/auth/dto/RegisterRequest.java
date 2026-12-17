@@ -9,25 +9,25 @@ import jakarta.validation.constraints.Size;
 import com.hrmanagement.util.constant.GenderEnum;
 
 public record RegisterRequest(
-        @NotBlank(message = "Name must not be blank")
-        @Size(min = 2, max = 100, message = "Name must be between 2 and 100 characters")
+        @NotBlank(message = "{validation.name.required}")
+        @Size(min = 2, max = 100, message = "{validation.name.size}")
         String name,
 
-        @NotBlank(message = "Email must not be blank")
-        @Email(message = "Email format is invalid")
+        @NotBlank(message = "{validation.email.required}")
+        @Email(message = "{validation.email.invalid}")
         String email,
 
-        @NotBlank(message = "Password must not be blank")
-        @Size(min = 8, max = 100, message = "Password must be at least 8 characters")
+        @NotBlank(message = "{validation.password.required}")
+        @Size(min = 8, max = 100, message = "{validation.password.min}")
         String password,
 
-        @Min(value = 1, message = "Age must be greater than 0")
-        @Max(value = 150, message = "Age is invalid")
+        @Min(value = 1, message = "{validation.age.min}")
+        @Max(value = 150, message = "{validation.age.max}")
         Integer age,
 
         GenderEnum gender,
 
-        @Size(max = 255, message = "Address must not exceed 255 characters")
+        @Size(max = 255, message = "{validation.address.max}")
         String address
 ) {
 }
