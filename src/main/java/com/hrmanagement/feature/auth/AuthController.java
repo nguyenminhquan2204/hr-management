@@ -15,8 +15,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.hrmanagement.config.i18n.Messages;
 import com.hrmanagement.dto.ApiResponse;
 import com.hrmanagement.exception.InvalidTokenException;
+import com.hrmanagement.exception.LocalizedMessage;
 import com.hrmanagement.feature.auth.dto.LoginRequest;
 import com.hrmanagement.feature.auth.dto.LoginResponse;
 import com.hrmanagement.feature.auth.dto.RefreshRequest;
@@ -39,8 +41,11 @@ public class AuthController {
 
     private final AuthService authService;
 
-    public AuthController(AuthService authService) {
+    private final Messages messages;
+
+    public AuthController(AuthService authService, Messages messages) {
         this.authService = authService;
+        this.messages = messages;
     }
 
     @PostMapping("/login")
@@ -55,7 +60,7 @@ public class AuthController {
         LoginResponse loginResponse = authService.login(request, deviceInfo, ipAddress);
         setRefreshTokenCookie(httpResponse, loginResponse.refreshToken());
 
-        return ResponseEntity.ok(ApiResponse.success("Login successful", loginResponse));
+        return ResponseEntity.ok(ApiResponse.success(messages.get("success.auth.login"), loginResponse));
     }
 
     @PostMapping("/register")
@@ -64,7 +69,7 @@ public class AuthController {
 
         RegisterResponse response = authService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.created("Registration successful", response));
+                .body(ApiResponse.created(messages.get("success.auth.register"), response));
     }
 
     @PostMapping("/refresh")
@@ -75,13 +80,13 @@ public class AuthController {
 
         String rawRefreshToken = extractRefreshToken(body, httpRequest);
         if (rawRefreshToken == null) {
-            throw new InvalidTokenException("Refresh token is not provided");
+            throw new InvalidTokenException(LocalizedMessage.of("error.auth.refreshToken.missing"));
         }
 
         LoginResponse loginResponse = authService.refresh(rawRefreshToken);
         setRefreshTokenCookie(httpResponse, loginResponse.refreshToken());
 
-        return ResponseEntity.ok(ApiResponse.success("Token refreshed successfully", loginResponse));
+        return ResponseEntity.ok(ApiResponse.success(messages.get("success.auth.refresh"), loginResponse));
     }
 
     @PostMapping("/logout")
@@ -95,7 +100,7 @@ public class AuthController {
         }
         clearRefreshTokenCookie(httpResponse);
 
-        return ResponseEntity.ok(ApiResponse.success("Logout successful", null));
+        return ResponseEntity.ok(ApiResponse.success(messages.get("success.auth.logout"), null));
     }
 
     @GetMapping("/me")

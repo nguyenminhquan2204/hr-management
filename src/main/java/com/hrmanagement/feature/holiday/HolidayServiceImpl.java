@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.hrmanagement.dto.ResultPaginationDTO;
 import com.hrmanagement.exception.DuplicateResourceException;
+import com.hrmanagement.exception.LocalizedMessage;
 import com.hrmanagement.exception.InvalidRequestException;
 import com.hrmanagement.exception.ResourceNotFoundException;
 import com.hrmanagement.feature.holiday.dto.CreateHolidayRequest;
@@ -82,7 +83,7 @@ public class HolidayServiceImpl implements HolidayService {
 
     private void validateYear(int year) {
         if (year < 1 || year > 9999) {
-            throw new InvalidRequestException("Year is out of range: " + year);
+            throw new InvalidRequestException(LocalizedMessage.of("error.holiday.year.range", String.valueOf(year)));
         }
     }
 }

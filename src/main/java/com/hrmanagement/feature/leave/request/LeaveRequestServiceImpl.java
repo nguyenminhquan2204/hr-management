@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.hrmanagement.dto.ResultPaginationDTO;
 import com.hrmanagement.exception.ConflictException;
+import com.hrmanagement.exception.LocalizedMessage;
 import com.hrmanagement.exception.InvalidRequestException;
 import com.hrmanagement.exception.ResourceNotFoundException;
 import com.hrmanagement.feature.leave.request.dto.CreateLeaveRequestRequest;
@@ -92,7 +93,7 @@ public class LeaveRequestServiceImpl implements LeaveRequestService {
         User caller = currentUser();
         LeaveRequestStatusEnum before = entity.getStatus();
         if (before != LeaveRequestStatusEnum.PENDING && before != LeaveRequestStatusEnum.APPROVED) {
-            throw new ConflictException("Only a PENDING or APPROVED request can be cancelled, this one is " + before);
+            throw new ConflictException(LocalizedMessage.of("error.leave.cancel.notAllowed", String.valueOf(before)));
         }
         if (!entity.getUser().getId().equals(caller.getId())) {
             approvalPolicy.checkCanCancelForOthers(caller, entity.getUser());
@@ -109,7 +110,7 @@ public class LeaveRequestServiceImpl implements LeaveRequestService {
     private LeaveRequestResponse decide(Long id, LeaveRequestStatusEnum newStatus) {
         LeaveRequest entity = findOrThrow(id);
         if (entity.getStatus() != LeaveRequestStatusEnum.PENDING) {
-            throw new ConflictException("Only a PENDING request can be decided, this one is " + entity.getStatus());
+            throw new ConflictException(LocalizedMessage.of("error.leave.decide.notPending", String.valueOf(entity.getStatus())));
         }
         User decider = currentUser();
         approvalPolicy.checkCanDecide(decider, entity.getUser());
@@ -147,7 +148,7 @@ public class LeaveRequestServiceImpl implements LeaveRequestService {
     // The id comes from the JWT only, never from the client
     private User currentUser() {
         Long userId = SecurityUtil.getCurrentUserId()
-                .orElseThrow(() -> new InvalidRequestException("Current user id is not available in the token"));
+                .orElseThrow(() -> new InvalidRequestException(LocalizedMessage.of("error.auth.userId.missing")));
         return userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User", "id", userId));
     }

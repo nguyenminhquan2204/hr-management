@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.hrmanagement.config.i18n.Messages;
 import com.hrmanagement.dto.ApiResponse;
 import com.hrmanagement.dto.ResultPaginationDTO;
 import com.hrmanagement.feature.user.dto.CreateUserRequest;
@@ -32,8 +33,11 @@ public class UserController {
 
     private final UserService userService;
 
-    public UserController(UserService userService) {
+    private final Messages messages;
+
+    public UserController(UserService userService, Messages messages) {
         this.userService = userService;
+        this.messages = messages;
     }
 
     @GetMapping
@@ -41,13 +45,13 @@ public class UserController {
             @ParameterObject UserFilterRequest filter,
             @ParameterObject Pageable pageable) {
         ResultPaginationDTO result = userService.filter(filter, pageable);
-        return ResponseEntity.ok(ApiResponse.success("Users retrieved successfully", result));
+        return ResponseEntity.ok(ApiResponse.success(messages.get("success.user.list"), result));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<UserResponse>> getById(@PathVariable Long id) {
         UserResponse response = userService.getById(id);
-        return ResponseEntity.ok(ApiResponse.success("User retrieved successfully", response));
+        return ResponseEntity.ok(ApiResponse.success(messages.get("success.user.get"), response));
     }
 
     @PostMapping
@@ -56,19 +60,19 @@ public class UserController {
         UserResponse response = userService.create(request);
         URI location = URI.create("/api/v1/users/" + response.id());
         return ResponseEntity.created(location)
-                .body(ApiResponse.created("User created successfully", response));
+                .body(ApiResponse.created(messages.get("success.user.create"), response));
     }
 
     @PutMapping
     public ResponseEntity<ApiResponse<UserResponse>> update(
             @Valid @RequestBody UpdateUserRequest request) {
         UserResponse response = userService.update(request);
-        return ResponseEntity.ok(ApiResponse.success("User updated successfully", response));
+        return ResponseEntity.ok(ApiResponse.success(messages.get("success.user.update"), response));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
         userService.delete(id);
-        return ResponseEntity.ok(ApiResponse.success("User deleted successfully", null));
+        return ResponseEntity.ok(ApiResponse.success(messages.get("success.user.delete"), null));
     }
 }

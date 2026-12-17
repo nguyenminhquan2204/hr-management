@@ -16,6 +16,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hrmanagement.config.i18n.Messages;
 import com.hrmanagement.dto.ApiResponse;
 
 import jakarta.servlet.FilterChain;
@@ -39,10 +40,21 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
 
     private static final Set<String> PATHS = Set.of(PROTECTED_PATHS);
 
+    private static final String REJECT_MESSAGE_KEY = "error.auth.apiKey.invalid";
+    private static final String REJECT_MESSAGE_DEFAULT = "Invalid or missing API key";
+
     private final byte[] expectedKey;
 
+    // Null means no translation: the English default is used (for example in unit tests)
+    private final Messages messages;
+
     public ApiKeyAuthenticationFilter(String expectedKey) {
+        this(expectedKey, null);
+    }
+
+    public ApiKeyAuthenticationFilter(String expectedKey, Messages messages) {
         this.expectedKey = expectedKey == null ? new byte[0] : expectedKey.getBytes(StandardCharsets.UTF_8);
+        this.messages = messages;
     }
 
     @Override
@@ -54,7 +66,7 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
             FilterChain chain) throws ServletException, IOException {
         if (!isValid(request.getHeader(HEADER))) {
-            reject(response);
+            reject(request, response);
             return;
         }
 
@@ -73,11 +85,12 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
         return MessageDigest.isEqual(expectedKey, provided.getBytes(StandardCharsets.UTF_8));
     }
 
-    private void reject(HttpServletResponse response) throws IOException {
+    private void reject(HttpServletRequest request, HttpServletResponse response) throws IOException {
         response.setStatus(HttpStatus.UNAUTHORIZED.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
-        ApiResponse<Void> body = ApiResponse.unauthorized("Invalid or missing API key");
+        ApiResponse<Void> body = ApiResponse.unauthorized(
+                messages == null ? REJECT_MESSAGE_DEFAULT : messages.get(request, REJECT_MESSAGE_KEY));
         response.getWriter().write(new ObjectMapper().writeValueAsString(body));
     }
 }

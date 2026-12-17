@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
 import com.hrmanagement.config.properties.AttendanceProperties;
 import com.hrmanagement.config.properties.LeaveProperties;
 import com.hrmanagement.exception.ConflictException;
+import com.hrmanagement.exception.LocalizedMessage;
 import com.hrmanagement.exception.InvalidRequestException;
 import com.hrmanagement.feature.holiday.calendar.WorkCalendar;
 import com.hrmanagement.feature.leave.request.dto.CreateLeaveRequestRequest;
@@ -56,7 +57,7 @@ public class LeaveRequestValidator {
         LeaveSpan span = buildSpan(request);
         Map<LocalDate, DayTypeEnum> dayTypes = workCalendar.dayTypesBetween(span.fromDate(), span.toDate());
         if (hoursCalculator.totalHours(span, dayTypes) <= 0) {
-            throw new InvalidRequestException("The request has no working hours (weekend, holiday or outside the shift)");
+            throw new InvalidRequestException(LocalizedMessage.of("error.leave.noWorkingHours"));
         }
         checkNoOverlap(userId, span, dayTypes);
         return span;
@@ -65,10 +66,10 @@ public class LeaveRequestValidator {
     private LeaveSpan buildSpan(CreateLeaveRequestRequest request) {
         LocalDate toDate = request.toDate() != null ? request.toDate() : request.fromDate();
         if (toDate.isBefore(request.fromDate())) {
-            throw new InvalidRequestException("'toDate' must not be before 'fromDate'");
+            throw new InvalidRequestException(LocalizedMessage.of("error.leave.toDate.beforeFromDate"));
         }
         if (ChronoUnit.DAYS.between(request.fromDate(), toDate) + 1 > MAX_DAYS) {
-            throw new InvalidRequestException("A request must not be longer than " + MAX_DAYS + " days");
+            throw new InvalidRequestException(LocalizedMessage.of("error.leave.tooLong", String.valueOf(MAX_DAYS)));
         }
         return switch (request.durationType()) {
             case FULL_DAY -> new LeaveSpan(request.type(), request.durationType(),
@@ -80,10 +81,10 @@ public class LeaveRequestValidator {
 
     private LeaveSpan halfDay(CreateLeaveRequestRequest request, LocalDate toDate) {
         if (!toDate.equals(request.fromDate())) {
-            throw new InvalidRequestException("A HALF_DAY request covers one day: 'toDate' must equal 'fromDate'");
+            throw new InvalidRequestException(LocalizedMessage.of("error.leave.halfDay.singleDay"));
         }
         if (request.halfDaySession() == null) {
-            throw new InvalidRequestException("'halfDaySession' (MORNING or AFTERNOON) is required for HALF_DAY");
+            throw new InvalidRequestException(LocalizedMessage.of("error.leave.halfDay.sessionRequired"));
         }
         return new LeaveSpan(request.type(), request.durationType(), request.fromDate(), toDate,
                 request.halfDaySession(), null, null);
@@ -93,12 +94,12 @@ public class LeaveRequestValidator {
         LocalTime from = request.fromTime();
         LocalTime to = request.toTime();
         if (from == null || to == null) {
-            throw new InvalidRequestException("'fromTime' and 'toTime' are required for RANGE");
+            throw new InvalidRequestException(LocalizedMessage.of("error.leave.range.timesRequired"));
         }
         checkTime("fromTime", from);
         checkTime("toTime", to);
         if (toDate.equals(request.fromDate()) && !to.isAfter(from)) {
-            throw new InvalidRequestException("'toTime' must be after 'fromTime' on the same day");
+            throw new InvalidRequestException(LocalizedMessage.of("error.leave.range.timeOrder"));
         }
         return new LeaveSpan(request.type(), request.durationType(), request.fromDate(), toDate,
                 null, from, to);
@@ -107,12 +108,14 @@ public class LeaveRequestValidator {
     // Inside the shift, and a multiple of the hour step (counted from midnight)
     private void checkTime(String name, LocalTime time) {
         if (time.isBefore(attendanceProperties.getWorkStartTime()) || time.isAfter(attendanceProperties.getWorkEndTime())) {
-            throw new InvalidRequestException("'" + name + "' must be inside the shift ("
-                    + attendanceProperties.getWorkStartTime() + " to " + attendanceProperties.getWorkEndTime() + ")");
+            throw new InvalidRequestException(LocalizedMessage.of("error.leave.time.outsideShift", name,
+                    String.valueOf(attendanceProperties.getWorkStartTime()),
+                    String.valueOf(attendanceProperties.getWorkEndTime())));
         }
         double steps = time.toSecondOfDay() / 3600.0 / leaveProperties.getHourStep();
         if (Math.abs(steps - Math.round(steps)) > 1e-9) {
-            throw new InvalidRequestException("'" + name + "' must be a multiple of " + leaveProperties.getHourStep() + " hour");
+            throw new InvalidRequestException(LocalizedMessage.of("error.leave.time.step", name,
+                    String.valueOf(leaveProperties.getHourStep())));
         }
     }
 
@@ -122,7 +125,7 @@ public class LeaveRequestValidator {
                 userId, BLOCKING_STATUSES, span.fromDate(), span.toDate());
         for (LeaveRequest other : others) {
             if (overlaps(span, other.toSpan(), dayTypes)) {
-                throw new ConflictException("The request overlaps with leave request #" + other.getId());
+                throw new ConflictException(LocalizedMessage.of("error.leave.overlap", String.valueOf(other.getId())));
             }
         }
     }

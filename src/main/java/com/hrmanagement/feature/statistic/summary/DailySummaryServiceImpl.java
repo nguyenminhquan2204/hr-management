@@ -10,6 +10,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import com.hrmanagement.exception.InvalidRequestException;
+import com.hrmanagement.exception.LocalizedMessage;
 import com.hrmanagement.exception.ResourceNotFoundException;
 import com.hrmanagement.feature.holiday.calendar.WorkCalendar;
 import com.hrmanagement.feature.statistic.dto.RecomputeResponse;
@@ -133,14 +134,14 @@ public class DailySummaryServiceImpl implements DailySummaryService, RecomputeSe
 
     private void validateRange(LocalDate from, LocalDate to) {
         if (from.isAfter(to)) {
-            throw new InvalidRequestException("'from' date must not be after 'to' date");
+            throw new InvalidRequestException(LocalizedMessage.of("error.range.fromAfterTo"));
         }
         // Today is left to the end-of-day job, so the "newest summary" marker stays correct
         if (!to.isBefore(LocalDate.now(clock))) {
-            throw new InvalidRequestException("'to' date must be before today");
+            throw new InvalidRequestException(LocalizedMessage.of("error.range.toNotPast"));
         }
         if (ChronoUnit.DAYS.between(from, to) + 1 > MAX_RANGE_DAYS) {
-            throw new InvalidRequestException("Range must not be longer than " + MAX_RANGE_DAYS + " days");
+            throw new InvalidRequestException(LocalizedMessage.of("error.range.tooLong", String.valueOf(MAX_RANGE_DAYS)));
         }
     }
 }

@@ -15,6 +15,22 @@ Production:  https://hr-management.example.com/api/v1  (placeholder host from Op
 
 ---
 
+## Language (i18n)
+
+Send the `Accept-Language` header to choose the language of `message` and `details` in every response (ADR-006).
+
+| Header | Language |
+|--------|----------|
+| `vi`, `vi-VN` | Vietnamese |
+| `en`, missing, or any other language | English (default) |
+
+- Applies to success messages, all errors (400, 401, 403, 404, 409, 500) and validation `details`.
+- Only the text is translated. Field names in `details` (`name: ...`), JSON keys, enum values and `error` ("Bad Request") stay English.
+- The examples in this file show the English text.
+- Browser clients: `Accept-Language` is allowed by CORS.
+
+---
+
 ## Authentication
 
 All endpoints require JWT in `Authorization: Bearer <accessToken>` header,
@@ -25,8 +41,8 @@ claim must contain a role that has a permission with the same HTTP method and AP
 Failures return the standard error body:
 | Status | When |
 |--------|------|
-| 401 | Missing, invalid or expired JWT ("Invalid or expired token") |
-| 403 | No role of the user has a matching permission ("You do not have permission to access this resource") |
+| 401 | Missing, invalid or expired JWT ("Invalid or expired token", translated by `Accept-Language`) |
+| 403 | No role of the user has a matching permission ("You do not have permission to access this resource", translated) |
 
 **Pagination:** list endpoints use Spring `Pageable`: `page` (1-based), `size` (default 20), `sort` (`field,asc|desc`, no default sort).
 

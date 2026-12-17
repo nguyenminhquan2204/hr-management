@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.hrmanagement.exception.InvalidRequestException;
+import com.hrmanagement.exception.LocalizedMessage;
 import com.hrmanagement.exception.ResourceNotFoundException;
 import com.hrmanagement.feature.statistic.dto.AttendanceStatisticsResponse;
 import com.hrmanagement.feature.user.UserRepository;
@@ -40,7 +41,7 @@ public class StatisticServiceImpl implements StatisticService {
     public AttendanceStatisticsResponse getMyStatistics(YearMonth month) {
         // The id comes from the JWT only, never from the client
         Long userId = SecurityUtil.getCurrentUserId()
-                .orElseThrow(() -> new InvalidRequestException("Current user id is not available in the token"));
+                .orElseThrow(() -> new InvalidRequestException(LocalizedMessage.of("error.auth.userId.missing")));
         return getUserStatistics(userId, month);
     }
 

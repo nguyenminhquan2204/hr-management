@@ -17,14 +17,14 @@ import java.time.LocalTime;
  * {@code toDate} may be left out: it then equals {@code fromDate}.
  */
 public record CreateLeaveRequestRequest(
-        @NotNull(message = "Type must not be null (PAID or UNPAID)") LeaveTypeEnum type,
-        @NotNull(message = "Duration type must not be null (FULL_DAY, HALF_DAY or RANGE)")
+        @NotNull(message = "{validation.leave.type.required}") LeaveTypeEnum type,
+        @NotNull(message = "{validation.leave.durationType.required}")
         LeaveDurationTypeEnum durationType,
-        @NotNull(message = "From date must not be null") LocalDate fromDate,
+        @NotNull(message = "{validation.fromDate.required}") LocalDate fromDate,
         LocalDate toDate,
         HalfDaySessionEnum halfDaySession,
         LocalTime fromTime,
         LocalTime toTime,
-        @Size(max = 500, message = "Reason must be at most 500 characters") String reason
+        @Size(max = 500, message = "{validation.reason.max}") String reason
 ) {
 }

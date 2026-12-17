@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.hrmanagement.config.i18n.Messages;
 import com.hrmanagement.dto.ApiResponse;
 import com.hrmanagement.feature.file.dto.FileUploadResponse;
 
@@ -21,8 +22,11 @@ public class FileController {
 
     private final FileService fileService;
 
-    public FileController(FileService fileService) {
+    private final Messages messages;
+
+    public FileController(FileService fileService, Messages messages) {
         this.fileService = fileService;
+        this.messages = messages;
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -31,6 +35,6 @@ public class FileController {
             @RequestParam String folder) {
         FileUploadResponse response = fileService.upload(file, folder);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.created("File uploaded", response));
+                .body(ApiResponse.created(messages.get("success.file.upload"), response));
     }
 }

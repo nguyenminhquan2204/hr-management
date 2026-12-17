@@ -26,6 +26,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import com.hrmanagement.config.i18n.Messages;
 import com.hrmanagement.dto.ApiResponse;
 import com.hrmanagement.security.ApiKeyAuthenticationFilter;
 import com.hrmanagement.security.PermissionAuthorizationManager;
@@ -39,10 +40,13 @@ public class SecurityConfig {
 
     private final AttendanceProperties attendanceProperties;
 
+    private final Messages messages;
+
     public SecurityConfig(PermissionAuthorizationManager permissionAuthorizationManager,
-            AttendanceProperties attendanceProperties) {
+            AttendanceProperties attendanceProperties, Messages messages) {
         this.permissionAuthorizationManager = permissionAuthorizationManager;
         this.attendanceProperties = attendanceProperties;
+        this.messages = messages;
     }
 
     private static final String[] WHITELIST = {
@@ -70,7 +74,7 @@ public class SecurityConfig {
                 Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 
         configuration.setAllowedHeaders(
-                Arrays.asList("Authorization", "Content-Type", "Cache-Control",
+                Arrays.asList("Authorization", "Content-Type", "Cache-Control", "Accept-Language",
                         ApiKeyAuthenticationFilter.HEADER));
 
         configuration.setAllowCredentials(true);
@@ -93,7 +97,7 @@ public class SecurityConfig {
                         .hasAuthority(ApiKeyAuthenticationFilter.AUTHORITY)
                         .anyRequest().access(permissionAuthorizationManager))
 
-                .addFilterBefore(new ApiKeyAuthenticationFilter(attendanceProperties.getApiKey()),
+                .addFilterBefore(new ApiKeyAuthenticationFilter(attendanceProperties.getApiKey(), messages),
                         BearerTokenAuthenticationFilter.class)
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> {
                 }))
@@ -111,7 +115,7 @@ public class SecurityConfig {
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
             response.setCharacterEncoding("UTF-8");
 
-            ApiResponse<Void> body = ApiResponse.unauthorized("Invalid or expired token");
+            ApiResponse<Void> body = ApiResponse.unauthorized(messages.get(request, "error.auth.token.invalid"));
             ObjectMapper mapper = new ObjectMapper();
             response.getWriter().write(mapper.writeValueAsString(body));
         };
@@ -124,7 +128,7 @@ public class SecurityConfig {
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
             response.setCharacterEncoding("UTF-8");
 
-            ApiResponse<Void> body = ApiResponse.forbidden("You do not have permission to access this resource");
+            ApiResponse<Void> body = ApiResponse.forbidden(messages.get(request, "error.auth.forbidden"));
             ObjectMapper mapper = new ObjectMapper();
             response.getWriter().write(mapper.writeValueAsString(body));
         };

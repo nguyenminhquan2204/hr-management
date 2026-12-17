@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.hrmanagement.config.i18n.Messages;
 import com.hrmanagement.dto.ApiResponse;
 import com.hrmanagement.dto.ResultPaginationDTO;
 import com.hrmanagement.feature.leave.request.dto.CreateLeaveRequestRequest;
@@ -31,7 +32,10 @@ public class LeaveRequestController {
 
     private final LeaveRequestService leaveRequestService;
 
-    public LeaveRequestController(LeaveRequestService leaveRequestService) {
+    private final Messages messages;
+
+    public LeaveRequestController(LeaveRequestService leaveRequestService, Messages messages) {
+        this.messages = messages;
         this.leaveRequestService = leaveRequestService;
     }
 
@@ -40,7 +44,7 @@ public class LeaveRequestController {
             @Valid @RequestBody CreateLeaveRequestRequest request) {
         LeaveRequestResponse response = leaveRequestService.create(request);
         return ResponseEntity.created(URI.create("/api/v1/leave-requests/" + response.id()))
-                .body(ApiResponse.created("Leave request created successfully", response));
+                .body(ApiResponse.created(messages.get("success.leave.create"), response));
     }
 
     @GetMapping("/me")

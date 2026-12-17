@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.hrmanagement.config.i18n.Messages;
 import com.hrmanagement.dto.ApiResponse;
 import com.hrmanagement.feature.statistic.dto.AttendanceStatisticsResponse;
 import com.hrmanagement.feature.statistic.dto.RecomputeRequest;
@@ -29,7 +30,10 @@ public class StatisticController {
     private final DailySummaryService dailySummaryService;
     private final StatisticService statisticService;
 
-    public StatisticController(DailySummaryService dailySummaryService, StatisticService statisticService) {
+    private final Messages messages;
+
+    public StatisticController(DailySummaryService dailySummaryService, StatisticService statisticService, Messages messages) {
+        this.messages = messages;
         this.dailySummaryService = dailySummaryService;
         this.statisticService = statisticService;
     }
@@ -52,7 +56,7 @@ public class StatisticController {
     @PostMapping("/recompute")
     public ResponseEntity<ApiResponse<RecomputeResponse>> recompute(
             @Valid @RequestBody RecomputeRequest request) {
-        return ResponseEntity.ok(ApiResponse.success("Statistics recomputed successfully",
+        return ResponseEntity.ok(ApiResponse.success(messages.get("success.statistic.recompute"),
                 dailySummaryService.recompute(request.userId(), request.from(), request.to())));
     }
 }

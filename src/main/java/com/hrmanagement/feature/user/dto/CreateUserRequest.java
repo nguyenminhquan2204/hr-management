@@ -10,15 +10,15 @@ import com.hrmanagement.util.constant.GenderEnum;
 import java.util.List;
 
 public record CreateUserRequest(
-        @NotBlank(message = "Name must not be blank") @Size(min = 2, max = 100, message = "Name must be between 2 and 100 characters") String name,
+        @NotBlank(message = "{validation.name.required}") @Size(min = 2, max = 100, message = "{validation.name.size}") String name,
 
-        @NotBlank(message = "Email must not be blank") @Email(message = "Email format is invalid") String email,
+        @NotBlank(message = "{validation.email.required}") @Email(message = "{validation.email.invalid}") String email,
 
-        @NotBlank(message = "Password must not be blank") @Size(min = 6, message = "Password must be at least 6 characters") String password,
+        @NotBlank(message = "{validation.password.required}") @Size(min = 6, message = "{validation.password.min}") String password,
 
-        @Min(value = 1, message = "Age must be greater than 0") @Max(value = 150, message = "Age is invalid") Integer age,
+        @Min(value = 1, message = "{validation.age.min}") @Max(value = 150, message = "{validation.age.max}") Integer age,
 
-        @Size(max = 255, message = "Address must not exceed 255 characters") String address,
+        @Size(max = 255, message = "{validation.address.max}") String address,
 
         GenderEnum gender,
 

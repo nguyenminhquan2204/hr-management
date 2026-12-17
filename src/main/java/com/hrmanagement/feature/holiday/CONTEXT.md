@@ -28,3 +28,5 @@ Module `HOLIDAY` in `config/seed/PermissionCatalog`. SUPER_ADMIN and HR: full CR
 - Half-day holidays
 - Bulk import of a year of holidays
 - Recompute of daily summaries when a holiday is added or removed (ADR-005 6.3, not wired yet)
+
+- **Messages (ADR-006)**: errors use `LocalizedMessage` keys, success and validation texts are keys too. Add new texts to `messages.properties` and `messages_vi.properties` (PROJECT-RULES section 19).

@@ -14,6 +14,7 @@ or company (`logo`) through their PUT endpoints. Decision: `docs/decisions/002-f
 | `config/WebMvcConfig.java` | Serves `{base-dir}` at `/uploads/**` |
 
 ## Business Rules
+- Errors carry message keys (`error.file.*`, ADR-006). A storage failure (IO) is logged and the client gets a generic key, so no server path is exposed.
 - Checks in this order (all throw `FileUploadException`, 400): file present and not empty, name not blank,
   extension in `allowed-extensions` (case-insensitive), size not above `max-file-size` (5 MB), folder in `allowed-folders` (`avatars`, `logos`).
 - Only the extension is checked (not the content type or the file bytes).

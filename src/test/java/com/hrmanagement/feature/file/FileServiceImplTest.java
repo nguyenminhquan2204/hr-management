@@ -75,7 +75,7 @@ class FileServiceImplTest {
     void upload_nullFile_throwsFileUploadException() {
         assertThatThrownBy(() -> fileService.upload(null, "avatars"))
                 .isInstanceOf(FileUploadException.class)
-                .hasMessageContaining("No file provided");
+                .hasFieldOrPropertyWithValue("messageKey", "error.file.none");
     }
 
     @Test
@@ -86,7 +86,7 @@ class FileServiceImplTest {
 
         assertThatThrownBy(() -> fileService.upload(file, "avatars"))
                 .isInstanceOf(FileUploadException.class)
-                .hasMessageContaining("No file provided");
+                .hasFieldOrPropertyWithValue("messageKey", "error.file.none");
     }
 
     // ========== file name validation ==========
@@ -99,7 +99,7 @@ class FileServiceImplTest {
 
         assertThatThrownBy(() -> fileService.upload(file, "avatars"))
                 .isInstanceOf(FileUploadException.class)
-                .hasMessageContaining("File name must not be blank");
+                .hasFieldOrPropertyWithValue("messageKey", "error.file.name.blank");
     }
 
     @Test
@@ -124,7 +124,7 @@ class FileServiceImplTest {
 
         assertThatThrownBy(() -> fileService.upload(file, "avatars"))
                 .isInstanceOf(FileUploadException.class)
-                .hasMessageContaining("File type is not allowed");
+                .hasFieldOrPropertyWithValue("messageKey", "error.file.type.notAllowed");
     }
 
     @Test
@@ -135,7 +135,7 @@ class FileServiceImplTest {
 
         assertThatThrownBy(() -> fileService.upload(file, "avatars"))
                 .isInstanceOf(FileUploadException.class)
-                .hasMessageContaining("File type is not allowed");
+                .hasFieldOrPropertyWithValue("messageKey", "error.file.type.notAllowed");
     }
 
     // ========== file size validation ==========
@@ -149,7 +149,7 @@ class FileServiceImplTest {
 
         assertThatThrownBy(() -> fileService.upload(file, "avatars"))
                 .isInstanceOf(FileUploadException.class)
-                .hasMessageContaining("File size exceeds");
+                .hasFieldOrPropertyWithValue("messageKey", "error.file.size.exceeded");
     }
 
     // ========== folder validation ==========
@@ -162,6 +162,6 @@ class FileServiceImplTest {
 
         assertThatThrownBy(() -> fileService.upload(file, "documents"))
                 .isInstanceOf(FileUploadException.class)
-                .hasMessageContaining("Invalid folder");
+                .hasFieldOrPropertyWithValue("messageKey", "error.file.folder.invalid");
     }
 }

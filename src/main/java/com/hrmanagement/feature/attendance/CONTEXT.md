@@ -43,3 +43,5 @@ MANAGER: view only. USER: none. Check-in/out do not use RBAC (API key).
 - Filters (user, date range, status) with JPA Specification (ADR-004)
 - Honoring an explicit `PRESENT` / `LATE` / `ABSENT` from HR (needs a decision)
 - Update of `workDate` or `userId`
+
+- **Messages (ADR-006)**: errors use `LocalizedMessage` keys, success and validation texts are keys too. Add new texts to `messages.properties` and `messages_vi.properties` (PROJECT-RULES section 19).

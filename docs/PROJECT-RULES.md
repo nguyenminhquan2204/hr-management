@@ -818,6 +818,7 @@ public class PaymentServiceImpl implements PaymentService {
 - [ ] All responses wrapped in `ApiResponse`
 - [ ] Tests cover happy path + error cases
 - [ ] File < 300 lines, method < 50 lines
+- [ ] No English sentence in `throw`, validation `message` or `ApiResponse` (use message keys, section 19)
 - [ ] `CONTEXT.md` updated if important logic changed
 - [ ] `PROJECT-STATUS.md` updated
 
@@ -861,3 +862,30 @@ feature/{name}/
 | Architecture decision | Create new file in `docs/decisions/` |
 | New API endpoints | Update `docs/API_SPEC.md` |
 | Schema changes | Update `docs/DATABASE.md` |
+
+---
+
+## 19. Multi-language (i18n) — messages
+
+> Decision & design: `docs/decisions/006-i18n-strategy.md`. Examples in sections 3, 6 and 9 show plain
+> English text for short; in this project use message keys as below.
+
+- Languages: `en` (default) and `vi`. Files: `src/main/resources/messages.properties` and `messages_vi.properties` (UTF-8)
+- NEVER write a user-facing sentence in code. Add the key to BOTH files. `MessagesBundleTest` fails if keys or `{placeholders}` differ
+- Key names: `error.<area>.<reason>`, `validation.<field>.<rule>`, `success.<area>.<action>`, `resource.<name>`, `field.<name>`
+
+| Where | How |
+|---|---|
+| Service / validator error | `throw new InvalidRequestException(LocalizedMessage.of("error.leave.overlap", String.valueOf(id)))` |
+| 403 by a business rule | `throw new LocalizedAccessDeniedException(LocalizedMessage.of("error.x"))` |
+| Not found / duplicate | `new ResourceNotFoundException("User", "id", id)` as before (add `resource.user` and `field.id` keys for a new name) |
+| DTO validation | `@NotBlank(message = "{validation.name.required}")`, limits as `{min}`, `{max}`, `{value}` in the text |
+| Controller success | `ApiResponse.created(messages.get("success.user.create"), data)` (inject `Messages`) |
+| Filter / security handler | `messages.get(request, "error.x")` |
+
+### Rules
+- Pass numbers, ids and enums to `LocalizedMessage.of(...)` as `String.valueOf(...)` (otherwise `2000` becomes `2,000`)
+- `error.*` and `success.*` texts use `MessageFormat`: write `''` for an apostrophe and `{0}` for arguments
+- `validation.*` texts are NOT `MessageFormat`: no apostrophe, use `{min}` / `{max}` / `{value}` from the annotation
+- In tests, check `getMessageKey()` for a service exception, not the English text
+- Do not put internal details (paths, SQL, system error text) into a message: write them to the log

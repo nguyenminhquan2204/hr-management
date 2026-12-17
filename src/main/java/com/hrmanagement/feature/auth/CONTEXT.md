@@ -24,8 +24,9 @@ protected API call depends on JWT tokens issued here.
 - **No auto-login on register**: registration returns user data only; the client
   must call `/login` separately. Keeps concerns separated and allows future
   email-verification to slot in before first login.
-- **English messages**: success and error strings in controllers, services and
-  `GlobalExceptionHandler` are in English (an older version of this file said Vietnamese).
+- **Messages are translated** (ADR-006): English by default, Vietnamese with `Accept-Language: vi`.
+  Success texts come from `Messages` in the controller, refresh token errors are `InvalidTokenException`
+  with keys `error.auth.refreshToken.*`. Validation texts are keys in `LoginRequest` / `RegisterRequest`.
 
 ## Considered and Rejected
 - **RS256 asymmetric keys**: rejected because the system is a single-service

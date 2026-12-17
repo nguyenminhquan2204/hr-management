@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.hrmanagement.exception.InvalidRequestException;
+import com.hrmanagement.exception.LocalizedMessage;
 import com.hrmanagement.exception.ResourceNotFoundException;
 import com.hrmanagement.feature.leave.entitlement.dto.CreateLeaveEntitlementRequest;
 import com.hrmanagement.feature.leave.entitlement.dto.LeaveEntitlementResponse;
@@ -83,7 +84,7 @@ public class LeaveEntitlementServiceImpl implements LeaveEntitlementService {
     public LeaveLedgerResponse getMyLedger(Integer year) {
         // The id comes from the JWT only, never from the client
         Long userId = SecurityUtil.getCurrentUserId()
-                .orElseThrow(() -> new InvalidRequestException("Current user id is not available in the token"));
+                .orElseThrow(() -> new InvalidRequestException(LocalizedMessage.of("error.auth.userId.missing")));
         return getLedger(userId, year);
     }
 
@@ -92,22 +93,23 @@ public class LeaveEntitlementServiceImpl implements LeaveEntitlementService {
         double hours = request.hours();
         if (request.kind() == LeaveEntitlementKindEnum.GRANT) {
             if (hours <= 0) {
-                throw new InvalidRequestException("Hours of a GRANT must be greater than 0");
+                throw new InvalidRequestException(LocalizedMessage.of("error.entitlement.grant.positive"));
             }
             return;
         }
         if (hours == 0) {
-            throw new InvalidRequestException("Hours of an ADJUST must not be 0");
+            throw new InvalidRequestException(LocalizedMessage.of("error.entitlement.adjust.nonZero"));
         }
         if (request.note() == null || request.note().isBlank()) {
-            throw new InvalidRequestException("Note is required for an ADJUST");
+            throw new InvalidRequestException(LocalizedMessage.of("error.entitlement.adjust.noteRequired"));
         }
     }
 
     private int resolveYear(Integer year) {
         int target = year != null ? year : LocalDate.now(clock).getYear();
         if (target < MIN_YEAR || target > MAX_YEAR) {
-            throw new InvalidRequestException("Year must be between " + MIN_YEAR + " and " + MAX_YEAR);
+            throw new InvalidRequestException(LocalizedMessage.of("error.entitlement.year.range",
+                    String.valueOf(MIN_YEAR), String.valueOf(MAX_YEAR)));
         }
         return target;
     }

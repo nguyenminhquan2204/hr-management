@@ -175,7 +175,7 @@ class AuthServiceImplTest {
 
         assertThatThrownBy(() -> authService.refresh(rawToken))
                 .isInstanceOf(InvalidTokenException.class)
-                .hasMessageContaining("revoked");
+                .hasFieldOrPropertyWithValue("messageKey", "error.auth.refreshToken.revoked");
     }
 
     @Test
@@ -189,7 +189,7 @@ class AuthServiceImplTest {
 
         assertThatThrownBy(() -> authService.refresh(rawToken))
                 .isInstanceOf(InvalidTokenException.class)
-                .hasMessageContaining("expired");
+                .hasFieldOrPropertyWithValue("messageKey", "error.auth.refreshToken.expired");
     }
 
     @Test

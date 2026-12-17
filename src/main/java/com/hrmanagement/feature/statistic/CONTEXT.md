@@ -58,3 +58,5 @@ Module `STATISTIC`: `RECOMPUTE_STATISTICS` (HR, SUPER_ADMIN), `VIEW_MY_ATTENDANC
 - Recompute when a holiday is added or removed (ADR-005 6.3): not wired yet
 - Paid leave and leave request count (phase 5), overtime (phase 6)
 - Performance check with 5,000 users: phase 7
+
+- **Messages (ADR-006)**: errors use `LocalizedMessage` keys, success and validation texts are keys too. Add new texts to `messages.properties` and `messages_vi.properties` (PROJECT-RULES section 19).

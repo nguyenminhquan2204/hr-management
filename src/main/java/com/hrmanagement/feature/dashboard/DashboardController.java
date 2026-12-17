@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.hrmanagement.config.i18n.Messages;
 import com.hrmanagement.dto.ApiResponse;
 import com.hrmanagement.feature.dashboard.dto.DashboardResponse;
 
@@ -17,13 +18,16 @@ public class DashboardController {
 
     private final DashboardService dashboardService;
 
-    public DashboardController(DashboardService dashboardService) {
+    private final Messages messages;
+
+    public DashboardController(DashboardService dashboardService, Messages messages) {
+        this.messages = messages;
         this.dashboardService = dashboardService;
     }
 
     @GetMapping
     public ResponseEntity<ApiResponse<DashboardResponse>> getDashboard() {
         DashboardResponse response = dashboardService.getDashboard();
-        return ResponseEntity.ok(ApiResponse.success("Dashboard retrieved successfully", response));
+        return ResponseEntity.ok(ApiResponse.success(messages.get("success.dashboard.get"), response));
     }
 }

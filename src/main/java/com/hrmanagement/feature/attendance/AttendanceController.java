@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.hrmanagement.config.OpenAPIConfig;
+import com.hrmanagement.config.i18n.Messages;
 import com.hrmanagement.dto.ApiResponse;
 import com.hrmanagement.dto.ResultPaginationDTO;
 import com.hrmanagement.feature.attendance.dto.AttendanceCheckRequest;
@@ -34,7 +35,10 @@ public class AttendanceController {
 
     private final AttendanceService attendanceService;
 
-    public AttendanceController(AttendanceService attendanceService) {
+    private final Messages messages;
+
+    public AttendanceController(AttendanceService attendanceService, Messages messages) {
+        this.messages = messages;
         this.attendanceService = attendanceService;
     }
 
@@ -56,7 +60,7 @@ public class AttendanceController {
         AttendanceResponse response = attendanceService.create(request);
         URI location = URI.create("/api/v1/attendances/" + response.id());
         return ResponseEntity.created(location)
-                .body(ApiResponse.created("Attendance created successfully", response));
+                .body(ApiResponse.created(messages.get("success.attendance.create"), response));
     }
 
     // Overrides the global Bearer requirement: this endpoint uses the API key only
@@ -86,6 +90,6 @@ public class AttendanceController {
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
         attendanceService.delete(id);
-        return ResponseEntity.ok(ApiResponse.success("Attendance deleted successfully", null));
+        return ResponseEntity.ok(ApiResponse.success(messages.get("success.attendance.delete"), null));
     }
 }

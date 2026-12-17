@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.hrmanagement.config.i18n.Messages;
 import com.hrmanagement.dto.ApiResponse;
 import com.hrmanagement.dto.ResultPaginationDTO;
 import com.hrmanagement.feature.holiday.dto.CreateHolidayRequest;
@@ -33,7 +34,10 @@ public class HolidayController {
 
     private final HolidayService holidayService;
 
-    public HolidayController(HolidayService holidayService) {
+    private final Messages messages;
+
+    public HolidayController(HolidayService holidayService, Messages messages) {
+        this.messages = messages;
         this.holidayService = holidayService;
     }
 
@@ -58,7 +62,7 @@ public class HolidayController {
         HolidayResponse response = holidayService.create(request);
         URI location = URI.create("/api/v1/holidays/" + response.id());
         return ResponseEntity.created(location)
-                .body(ApiResponse.created("Holiday created successfully", response));
+                .body(ApiResponse.created(messages.get("success.holiday.create"), response));
     }
 
     @PutMapping
@@ -71,6 +75,6 @@ public class HolidayController {
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
         holidayService.delete(id);
-        return ResponseEntity.ok(ApiResponse.success("Holiday deleted successfully", null));
+        return ResponseEntity.ok(ApiResponse.success(messages.get("success.holiday.delete"), null));
     }
 }

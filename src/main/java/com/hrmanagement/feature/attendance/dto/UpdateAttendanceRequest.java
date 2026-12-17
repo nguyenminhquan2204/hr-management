@@ -8,7 +8,7 @@ import java.time.LocalTime;
 
 /** userId and workDate cannot be changed after creation. */
 public record UpdateAttendanceRequest(
-        @NotNull(message = "ID must not be null") Long id,
+        @NotNull(message = "{validation.id.required}") Long id,
         LocalTime checkInTime,
         LocalTime checkOutTime,
         AttendanceStatusEnum status
