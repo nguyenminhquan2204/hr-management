@@ -14,4 +14,10 @@ public record DailySummaryResult(
     public static DailySummaryResult empty() {
         return new DailySummaryResult(0, 0, 0, 0, false, false, false);
     }
+
+    /** The same numbers with another overtime value. Used for a day off that has approved overtime. */
+    public DailySummaryResult withOvertime(double hours) {
+        return new DailySummaryResult(workedHours, hours, paidLeaveHours, unpaidLeaveHours,
+                isLate, isEarlyLeave, isIncomplete);
+    }
 }

@@ -8,6 +8,7 @@ import java.time.LocalDate;
  */
 public record MonthlyTotals(
         double workedHours,
+        double overtimeHours,
         double paidLeaveHours,
         double unpaidLeaveHours,
         long lateCount,

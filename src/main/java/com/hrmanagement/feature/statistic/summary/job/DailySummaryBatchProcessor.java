@@ -6,6 +6,7 @@ import com.hrmanagement.feature.statistic.summary.AttendanceDailySummary;
 
 import com.hrmanagement.feature.statistic.summary.calc.DailySummaryCalculator;
 import com.hrmanagement.feature.statistic.summary.calc.DailySummaryResult;
+import com.hrmanagement.feature.statistic.summary.calc.DayLeave;
 import com.hrmanagement.feature.statistic.summary.calc.LeavePlan;
 import com.hrmanagement.feature.statistic.summary.calc.LeavePlanFactory;
 
@@ -18,6 +19,7 @@ import com.hrmanagement.feature.attendance.Attendance;
 import com.hrmanagement.feature.attendance.AttendanceRepository;
 import com.hrmanagement.feature.leave.request.LeaveRequestQuery;
 import com.hrmanagement.feature.leave.calc.LeaveSpan;
+import com.hrmanagement.feature.overtime.OvertimeRequestQuery;
 import com.hrmanagement.feature.statistic.dto.RecomputeResponse;
 import com.hrmanagement.feature.user.User;
 import com.hrmanagement.util.constant.DayTypeEnum;
@@ -47,6 +49,7 @@ public class DailySummaryBatchProcessor {
     private final AttendanceDailySummaryRepository summaryRepository;
     private final DailySummaryCalculator calculator;
     private final LeaveRequestQuery leaveRequestQuery;
+    private final OvertimeRequestQuery overtimeRequestQuery;
     private final LeavePlanFactory leavePlanFactory;
     private final Clock clock;
 
@@ -54,12 +57,14 @@ public class DailySummaryBatchProcessor {
             AttendanceDailySummaryRepository summaryRepository,
             DailySummaryCalculator calculator,
             LeaveRequestQuery leaveRequestQuery,
+            OvertimeRequestQuery overtimeRequestQuery,
             LeavePlanFactory leavePlanFactory,
             Clock clock) {
         this.attendanceRepository = attendanceRepository;
         this.summaryRepository = summaryRepository;
         this.calculator = calculator;
         this.leaveRequestQuery = leaveRequestQuery;
+        this.overtimeRequestQuery = overtimeRequestQuery;
         this.leavePlanFactory = leavePlanFactory;
         this.clock = clock;
     }
@@ -81,6 +86,8 @@ public class DailySummaryBatchProcessor {
 
         // One query for the approved leave of the whole batch. Most users have none
         Map<Long, List<LeaveSpan>> leaveByUser = leaveRequestQuery.approvedSpans(userIds, from, to);
+        // And one for the approved overtime of the batch
+        Map<Long, Map<LocalDate, Double>> overtimeByUser = overtimeRequestQuery.approvedHoursByDay(userIds, from, to);
 
         Instant now = Instant.now(clock);
         List<AttendanceDailySummary> toSave = new ArrayList<>();
@@ -88,7 +95,7 @@ public class DailySummaryBatchProcessor {
         for (User user : users) {
             try {
                 toSave.addAll(buildForUser(user, from, to, dayTypes, attendances, existing,
-                        leaveByUser.get(user.getId()), now));
+                        leaveByUser.get(user.getId()), overtimeByUser.getOrDefault(user.getId(), Map.of()), now));
             } catch (RuntimeException e) {
                 failed++;
                 // Only ids are logged: no personal data
@@ -101,7 +108,8 @@ public class DailySummaryBatchProcessor {
 
     private List<AttendanceDailySummary> buildForUser(User user, LocalDate from, LocalDate to,
             Map<LocalDate, DayTypeEnum> dayTypes, Map<UserDay, Attendance> attendances,
-            Map<UserDay, AttendanceDailySummary> existing, List<LeaveSpan> leaveSpans, Instant now) {
+            Map<UserDay, AttendanceDailySummary> existing, List<LeaveSpan> leaveSpans,
+            Map<LocalDate, Double> overtimeByDay, Instant now) {
         List<AttendanceDailySummary> result = new ArrayList<>();
         // No summary for days before the account existed
         LocalDate firstDay = firstEligibleDay(user, from);
@@ -114,7 +122,8 @@ public class DailySummaryBatchProcessor {
             Attendance attendance = attendances.get(key);
             DayTypeEnum dayType = dayTypes.get(day);
 
-            DailySummaryResult numbers = calculateDay(dayType, day, attendance, leavePlan);
+            DailySummaryResult numbers = calculateDay(dayType, day, attendance, leavePlan,
+                    overtimeByDay.getOrDefault(day, 0.0));
 
             AttendanceDailySummary summary = existing.get(key);
             if (summary == null) {
@@ -129,14 +138,14 @@ public class DailySummaryBatchProcessor {
     }
 
     private DailySummaryResult calculateDay(DayTypeEnum dayType, LocalDate day, Attendance attendance,
-            LeavePlan leavePlan) {
+            LeavePlan leavePlan, double overtimeHours) {
         var checkIn = attendance == null ? null : attendance.getCheckInTime();
         var checkOut = attendance == null ? null : attendance.getCheckOutTime();
         if (leavePlan == null || dayType != DayTypeEnum.WORKDAY) {
-            return calculator.calculate(dayType, checkIn, checkOut);
+            return calculator.calculate(dayType, checkIn, checkOut, DayLeave.NONE, 0, overtimeHours);
         }
         DailySummaryResult result = calculator.calculate(dayType, checkIn, checkOut,
-                leavePlan.requestedOn(day), leavePlan.remainingOn(day));
+                leavePlan.requestedOn(day), leavePlan.remainingOn(day), overtimeHours);
         leavePlan.consume(day, result.paidLeaveHours());
         return result;
     }

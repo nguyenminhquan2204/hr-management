@@ -92,6 +92,19 @@
 │ decided_by / decided_at     │
 │ + audit cols                │
 └─────────────────────────────┘
+
+┌─────────────────────────────┐
+│ overtime_requests           │   Overtime requests: only the status changes.
+├─────────────────────────────┤
+│ id (PK)                     │
+│ user_id (FK) ──► users      │   N:1
+│ work_date                   │
+│ start_time / end_time       │
+│ status                      │   PENDING / APPROVED / REJECTED / CANCELLED
+│ reason                      │
+│ decided_by / decided_at     │
+│ + audit cols                │
+└─────────────────────────────┘
 ```
 
 `+ audit cols` = created_at/by, updated_at/by, deleted_at/by (see "Audit Columns").
@@ -199,7 +212,7 @@ All durations are in **working hours** (DOUBLE, rounded to 4 decimals).
 | work_date | DATE | NOT NULL | |
 | day_type | VARCHAR(20) | NOT NULL | `@Enumerated(STRING)`: WORKDAY, WEEKEND, HOLIDAY (HOLIDAY wins over WEEKEND) |
 | worked_hours | DOUBLE | NOT NULL | Time inside the shift minus the break; needs both check-in and check-out |
-| overtime_hours | DOUBLE | NOT NULL | Always 0 until the overtime phase |
+| overtime_hours | DOUBLE | NOT NULL | Hours of APPROVED overtime requests of that day (any day type) |
 | paid_leave_hours | DOUBLE | NOT NULL | Paid leave really taken from the balance (approved PAID requests, cut by the balance) |
 | unpaid_leave_hours | DOUBLE | NOT NULL | Approved UNPAID leave, plus PAID leave above the balance, plus missing hours no request covers |
 | is_late | BOOLEAN | NOT NULL | Check-in after the shift start (working days only) |
@@ -261,6 +274,30 @@ Indexes:
 
 - Hours are not stored: they are worked out from the dates, times and the calendar (`LeaveHoursCalculator`), so a holiday added later is respected.
 - Only `APPROVED` rows reach `attendance_daily_summaries`.
+- Tests must delete this table before `users` (foreign key).
+
+### overtime_requests
+
+Overtime requests (ADR-005 phase 6). Extends `BaseEntity` (audit + soft delete). The day and the times never change after creation, only `status` does.
+
+| Column | Type | Constraints | Description |
+|--------|------|-------------|-------------|
+| id | BIGINT | PK, AUTO_INCREMENT | |
+| user_id | BIGINT | FK → users(id), NOT NULL | Who works the extra hours. Lazy ManyToOne |
+| work_date | DATE | NOT NULL | The day of the overtime (also a weekend or a holiday) |
+| start_time | TIME | NOT NULL | On a working day: not before `app.attendance.work-end-time` |
+| end_time | TIME | NOT NULL | After `start_time`, same day |
+| status | VARCHAR(20) | NOT NULL | PENDING, APPROVED, REJECTED, CANCELLED |
+| reason | VARCHAR(500) | NULLABLE | |
+| decided_by | BIGINT | NULLABLE | Id of the user who approved or rejected (not a foreign key) |
+| decided_at | DATETIME(6) | NULLABLE | When it was decided |
+| (audit columns) | | | See "Audit Columns" below |
+
+Indexes:
+- `idx_overtime_requests_user_date ON overtime_requests(user_id, work_date)`
+
+- Hours are not stored: `end_time - start_time` (`OvertimeRequest.hours()`).
+- Only `APPROVED` rows reach `attendance_daily_summaries.overtime_hours` (several rows of one day are added up).
 - Tests must delete this table before `users` (foreign key).
 
 ### user_role (Join Table)
@@ -495,23 +532,23 @@ Source of truth: `PermissionCatalog` (`config/seed/PermissionCatalog.java`). The
 `DEFAULT_PASSWORD` constant in `DatabaseSeeder` (dev data only, change or disable seeding outside development).
 
 ### Permissions
-43 entries, one per endpoint (`name`, `api_path`, `method`, `module`). Modules: USER, COMPANY, ROLE,
-PERMISSION, FILE, ATTENDANCE, HOLIDAY, STATISTIC, LEAVE_ENTITLEMENT, LEAVE_REQUEST. Example: `CREATE_USER` = `/api/v1/users` POST, `VIEW_USER` = `/api/v1/users/{id}` GET.
+49 entries, one per endpoint (`name`, `api_path`, `method`, `module`). Modules: USER, COMPANY, ROLE,
+PERMISSION, FILE, ATTENDANCE, HOLIDAY, STATISTIC, LEAVE_ENTITLEMENT, LEAVE_REQUEST, OVERTIME_REQUEST. Example: `CREATE_USER` = `/api/v1/users` POST, `VIEW_USER` = `/api/v1/users/{id}` GET.
 Public endpoints (`/auth/*`, `/dashboard`, check-in / check-out) have no permission row.
 
 ### Role → Permission Mapping (`PermissionCatalog.ROLE_GRANTS`)
 | Role | Permissions |
 |------|-------------|
 | SUPER_ADMIN | All permissions |
-| HR | CREATE/UPDATE_USER, VIEW_USERS, VIEW_USER, VIEW_COMPANIES, VIEW_COMPANY, UPLOAD_FILE, CREATE/UPDATE/DELETE_ATTENDANCE, VIEW_ATTENDANCES, VIEW_ATTENDANCE, CREATE/UPDATE/DELETE_HOLIDAY, VIEW_HOLIDAYS, VIEW_HOLIDAY, RECOMPUTE_STATISTICS, VIEW_MY_ATTENDANCE_STATISTICS, VIEW_USER_ATTENDANCE_STATISTICS, CREATE_LEAVE_ENTITLEMENT, VIEW_USER_LEAVE_ENTITLEMENTS, VIEW_MY_LEAVE_ENTITLEMENTS, CREATE_LEAVE_REQUEST, VIEW_MY_LEAVE_REQUESTS, VIEW_LEAVE_REQUESTS, CANCEL_LEAVE_REQUEST, APPROVE_LEAVE_REQUEST, REJECT_LEAVE_REQUEST |
-| MANAGER | VIEW_USERS, VIEW_USER, VIEW_COMPANIES, VIEW_COMPANY, VIEW_ROLES, VIEW_ROLE, VIEW_ATTENDANCES, VIEW_ATTENDANCE, VIEW_HOLIDAYS, VIEW_HOLIDAY, VIEW_MY_ATTENDANCE_STATISTICS, VIEW_USER_ATTENDANCE_STATISTICS, VIEW_USER_LEAVE_ENTITLEMENTS, VIEW_MY_LEAVE_ENTITLEMENTS, CREATE_LEAVE_REQUEST, VIEW_MY_LEAVE_REQUESTS, VIEW_LEAVE_REQUESTS, CANCEL_LEAVE_REQUEST, APPROVE_LEAVE_REQUEST, REJECT_LEAVE_REQUEST |
-| USER | VIEW_USER, VIEW_COMPANIES, VIEW_COMPANY, UPLOAD_FILE, VIEW_HOLIDAYS, VIEW_HOLIDAY, VIEW_MY_ATTENDANCE_STATISTICS, VIEW_MY_LEAVE_ENTITLEMENTS, CREATE_LEAVE_REQUEST, VIEW_MY_LEAVE_REQUESTS, CANCEL_LEAVE_REQUEST |
+| HR | CREATE/UPDATE_USER, VIEW_USERS, VIEW_USER, VIEW_COMPANIES, VIEW_COMPANY, UPLOAD_FILE, CREATE/UPDATE/DELETE_ATTENDANCE, VIEW_ATTENDANCES, VIEW_ATTENDANCE, CREATE/UPDATE/DELETE_HOLIDAY, VIEW_HOLIDAYS, VIEW_HOLIDAY, RECOMPUTE_STATISTICS, VIEW_MY_ATTENDANCE_STATISTICS, VIEW_USER_ATTENDANCE_STATISTICS, CREATE_LEAVE_ENTITLEMENT, VIEW_USER_LEAVE_ENTITLEMENTS, VIEW_MY_LEAVE_ENTITLEMENTS, CREATE_LEAVE_REQUEST, VIEW_MY_LEAVE_REQUESTS, VIEW_LEAVE_REQUESTS, CANCEL_LEAVE_REQUEST, APPROVE_LEAVE_REQUEST, REJECT_LEAVE_REQUEST, CREATE_OVERTIME_REQUEST, VIEW_MY_OVERTIME_REQUESTS, VIEW_OVERTIME_REQUESTS, CANCEL_OVERTIME_REQUEST, APPROVE_OVERTIME_REQUEST, REJECT_OVERTIME_REQUEST |
+| MANAGER | VIEW_USERS, VIEW_USER, VIEW_COMPANIES, VIEW_COMPANY, VIEW_ROLES, VIEW_ROLE, VIEW_ATTENDANCES, VIEW_ATTENDANCE, VIEW_HOLIDAYS, VIEW_HOLIDAY, VIEW_MY_ATTENDANCE_STATISTICS, VIEW_USER_ATTENDANCE_STATISTICS, VIEW_USER_LEAVE_ENTITLEMENTS, VIEW_MY_LEAVE_ENTITLEMENTS, CREATE_LEAVE_REQUEST, VIEW_MY_LEAVE_REQUESTS, VIEW_LEAVE_REQUESTS, CANCEL_LEAVE_REQUEST, APPROVE_LEAVE_REQUEST, REJECT_LEAVE_REQUEST, CREATE_OVERTIME_REQUEST, VIEW_MY_OVERTIME_REQUESTS, VIEW_OVERTIME_REQUESTS, CANCEL_OVERTIME_REQUEST, APPROVE_OVERTIME_REQUEST, REJECT_OVERTIME_REQUEST |
+| USER | VIEW_USER, VIEW_COMPANIES, VIEW_COMPANY, UPLOAD_FILE, VIEW_HOLIDAYS, VIEW_HOLIDAY, VIEW_MY_ATTENDANCE_STATISTICS, VIEW_MY_LEAVE_ENTITLEMENTS, CREATE_LEAVE_REQUEST, VIEW_MY_LEAVE_REQUESTS, CANCEL_LEAVE_REQUEST, CREATE_OVERTIME_REQUEST, VIEW_MY_OVERTIME_REQUESTS, CANCEL_OVERTIME_REQUEST |
 
 ---
 
 ## Migration Notes
 
-- **Total tables: 12** — users, companies, roles, permissions, user_role, permission_role, refresh_tokens, attendances, holidays, attendance_daily_summaries, leave_entitlements, leave_requests
+- **Total tables: 13** — users, companies, roles, permissions, user_role, permission_role, refresh_tokens, attendances, holidays, attendance_daily_summaries, leave_entitlements, leave_requests, overtime_requests
 - Schema managed by Hibernate `ddl-auto`:
   - `application.example.yml` and `application-test.example.yaml` set `ddl-auto: update`. No dev / prod profile files exist in the repo.
   - For production use `validate` or versioned migrations
