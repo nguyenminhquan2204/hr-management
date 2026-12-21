@@ -10,7 +10,7 @@ import com.hrmanagement.util.constant.DayTypeEnum;
 /**
  * Pure calculation of one day (ADR-005, rules 3.1 to 3.3 and 3.5).
  * No database access: takes the day type, the check times and the approved leave of that day,
- * returns the numbers. Overtime is always 0 until the overtime phase.
+ * returns the numbers. Overtime comes from approved overtime requests, never from the check times (rule 3.4).
  */
 @Component
 public class DailySummaryCalculator {
@@ -37,8 +37,18 @@ public class DailySummaryCalculator {
      */
     public DailySummaryResult calculate(DayTypeEnum dayType, LocalTime checkIn, LocalTime checkOut,
             DayLeave leave, double paidBalanceLeft) {
+        return calculate(dayType, checkIn, checkOut, leave, paidBalanceLeft, 0);
+    }
+
+    /**
+     * Same as above, with the hours of APPROVED overtime requests of the day. Overtime is added on any kind of
+     * day (weekend and holiday too) and never covers a missing hour of the same day (rule 3.4).
+     */
+    public DailySummaryResult calculate(DayTypeEnum dayType, LocalTime checkIn, LocalTime checkOut,
+            DayLeave leave, double paidBalanceLeft, double overtimeHours) {
+        double overtime = round(overtimeHours);
         if (dayType != DayTypeEnum.WORKDAY) {
-            return DailySummaryResult.empty();
+            return DailySummaryResult.empty().withOvertime(overtime);
         }
         boolean hasBoth = checkIn != null && checkOut != null;
         boolean isOrdered = hasBoth && !checkOut.isBefore(checkIn);
@@ -54,7 +64,7 @@ public class DailySummaryCalculator {
         // Only one of the two times, or check-out before check-in: the day cannot be trusted
         boolean isIncomplete = (checkIn == null) != (checkOut == null) || (hasBoth && !isOrdered);
 
-        return new DailySummaryResult(round(worked), 0, round(paid), round(unpaidFromRequests + uncovered),
+        return new DailySummaryResult(round(worked), overtime, round(paid), round(unpaidFromRequests + uncovered),
                 isLate, isEarlyLeave, isIncomplete);
     }
 

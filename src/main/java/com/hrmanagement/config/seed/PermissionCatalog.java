@@ -81,7 +81,18 @@ public final class PermissionCatalog {
             new Entry("VIEW_LEAVE_REQUESTS", "/api/v1/leave-requests", "GET", "LEAVE_REQUEST"),
             new Entry("CANCEL_LEAVE_REQUEST", "/api/v1/leave-requests/{id}/cancel", "PUT", "LEAVE_REQUEST"),
             new Entry("APPROVE_LEAVE_REQUEST", "/api/v1/leave-requests/{id}/approve", "PUT", "LEAVE_REQUEST"),
-            new Entry("REJECT_LEAVE_REQUEST", "/api/v1/leave-requests/{id}/reject", "PUT", "LEAVE_REQUEST"));
+            new Entry("REJECT_LEAVE_REQUEST", "/api/v1/leave-requests/{id}/reject", "PUT", "LEAVE_REQUEST"),
+
+            // OVERTIME_REQUEST module
+            new Entry("CREATE_OVERTIME_REQUEST", "/api/v1/overtime-requests", "POST", "OVERTIME_REQUEST"),
+            new Entry("VIEW_MY_OVERTIME_REQUESTS", "/api/v1/overtime-requests/me", "GET", "OVERTIME_REQUEST"),
+            new Entry("VIEW_OVERTIME_REQUESTS", "/api/v1/overtime-requests", "GET", "OVERTIME_REQUEST"),
+            new Entry("CANCEL_OVERTIME_REQUEST", "/api/v1/overtime-requests/{id}/cancel", "PUT",
+                    "OVERTIME_REQUEST"),
+            new Entry("APPROVE_OVERTIME_REQUEST", "/api/v1/overtime-requests/{id}/approve", "PUT",
+                    "OVERTIME_REQUEST"),
+            new Entry("REJECT_OVERTIME_REQUEST", "/api/v1/overtime-requests/{id}/reject", "PUT",
+                    "OVERTIME_REQUEST"));
 
     /** Role name to permission names (SUPER_ADMIN is handled separately: all permissions). */
     public static final Map<String, List<String>> ROLE_GRANTS = Map.of(
@@ -96,7 +107,9 @@ public final class PermissionCatalog {
                     "VIEW_MY_ATTENDANCE_STATISTICS", "VIEW_USER_ATTENDANCE_STATISTICS",
                     "CREATE_LEAVE_ENTITLEMENT", "VIEW_USER_LEAVE_ENTITLEMENTS", "VIEW_MY_LEAVE_ENTITLEMENTS",
                     "CREATE_LEAVE_REQUEST", "VIEW_MY_LEAVE_REQUESTS", "VIEW_LEAVE_REQUESTS",
-                    "CANCEL_LEAVE_REQUEST", "APPROVE_LEAVE_REQUEST", "REJECT_LEAVE_REQUEST"),
+                    "CANCEL_LEAVE_REQUEST", "APPROVE_LEAVE_REQUEST", "REJECT_LEAVE_REQUEST",
+                    "CREATE_OVERTIME_REQUEST", "VIEW_MY_OVERTIME_REQUESTS", "VIEW_OVERTIME_REQUESTS",
+                    "CANCEL_OVERTIME_REQUEST", "APPROVE_OVERTIME_REQUEST", "REJECT_OVERTIME_REQUEST"),
             "MANAGER", List.of(
                     "VIEW_USERS", "VIEW_USER",
                     "VIEW_COMPANIES", "VIEW_COMPANY",
@@ -106,7 +119,9 @@ public final class PermissionCatalog {
                     "VIEW_MY_ATTENDANCE_STATISTICS", "VIEW_USER_ATTENDANCE_STATISTICS",
                     "VIEW_USER_LEAVE_ENTITLEMENTS", "VIEW_MY_LEAVE_ENTITLEMENTS",
                     "CREATE_LEAVE_REQUEST", "VIEW_MY_LEAVE_REQUESTS", "VIEW_LEAVE_REQUESTS",
-                    "CANCEL_LEAVE_REQUEST", "APPROVE_LEAVE_REQUEST", "REJECT_LEAVE_REQUEST"),
+                    "CANCEL_LEAVE_REQUEST", "APPROVE_LEAVE_REQUEST", "REJECT_LEAVE_REQUEST",
+                    "CREATE_OVERTIME_REQUEST", "VIEW_MY_OVERTIME_REQUESTS", "VIEW_OVERTIME_REQUESTS",
+                    "CANCEL_OVERTIME_REQUEST", "APPROVE_OVERTIME_REQUEST", "REJECT_OVERTIME_REQUEST"),
             "USER", List.of(
                     "VIEW_USER",
                     "VIEW_COMPANIES", "VIEW_COMPANY",
@@ -114,7 +129,8 @@ public final class PermissionCatalog {
                     "VIEW_HOLIDAYS", "VIEW_HOLIDAY",
                     "VIEW_MY_ATTENDANCE_STATISTICS",
                     "VIEW_MY_LEAVE_ENTITLEMENTS",
-                    "CREATE_LEAVE_REQUEST", "VIEW_MY_LEAVE_REQUESTS", "CANCEL_LEAVE_REQUEST"));
+                    "CREATE_LEAVE_REQUEST", "VIEW_MY_LEAVE_REQUESTS", "CANCEL_LEAVE_REQUEST",
+                    "CREATE_OVERTIME_REQUEST", "VIEW_MY_OVERTIME_REQUESTS", "CANCEL_OVERTIME_REQUEST"));
 
     private PermissionCatalog() {
     }

@@ -1,6 +1,6 @@
 # Project Status
 
-> Last updated: 2026-12-17 | By: @dev | Session: #12
+> Last updated: 2026-12-17 | By: @dev | Session: #13
 >
 > AI: update this file at the end of every session when asked.
 > Follow this exact format. Keep it concise — under 80 lines.
@@ -14,12 +14,13 @@
 - ✅ `PermissionCatalog` (43 permissions) + `PermissionSynchronizer`: adds missing permissions to an existing DB when `app.seed-data=true`
 - ✅ Audit fields + soft delete: `BaseEntity` on users, companies, roles, permissions, attendances; `*_by` = user id from JWT `userId`; 409 handler for `DataIntegrityViolationException`
 - ✅ Merged to `main` (checked in git 2026-12-17): ADR-005 phase 5 leave requests (PR #14), split of leave / statistic summary / holiday into sub-packages (PR #15), Dockerfile + `docker-compose.prod.yml` (PR #16)
-- ✅ Tests: full run 2026-12-14 on `feat/leave-requests` (phase 5): 458 tests, 4 failures, the same 4 as before (3 `AuthControllerTest`, 1 `AttendanceCheckInControllerTest.checkIn_afterSoftDelete_returns200`), all older than phase 1
+- ✅ ADR-005 phase 6 overtime requests coded on `feat/overtime-requests` (not committed): `feature/overtime/` (CONTEXT.md), 6 endpoints, `OVERTIME_REQUEST` permissions (catalog now 49), `OvertimeRequestQuery` for statistic, OT added on any day type, `overtimeHours` in statistics no longer null. Docs synced
+- ✅ Tests: full run 2026-12-17 on `feat/overtime-requests`: 507 tests, 6 failures, all old (3 `AuthControllerTest`, 1 `AttendanceCheckInControllerTest.checkIn_afterSoftDelete_returns200`, 2 leave self-decision: `LeaveApprovalPolicyTest.selfDecision_isBadRequest`, `LeaveRequestFlowTest.approve_ownRequest_returns400`). All new overtime tests pass
 - ✅ Docs re-synced with code (2026-12-11, 2 passes): API_SPEC, DATABASE, ARCHITECTURE, CONTEXT.md of 7 features (`dashboard` has none, counts only)
 
 ## In Progress
-- i18n (ADR-006, branch `feat/i18n` from `main`, not committed): phases 1 to 5 coded (docs done too) (en + vi, `Accept-Language`, `Messages`, handler, 401/403, all features; new unit tests pass; Spring context and controller tests not run: MySQL was down). Next: run the full test suite with MySQL, then commit, push and merge. Startup config errors (`*Properties`, `DatabaseSeeder`) stay English on purpose. Defaults chosen without answers: en+vi, header only, no DB translation, before ADR-005 phase 6.
-- ADR-005 (plan: `docs/decisions/005-implementation-phases.md`) phases 0 to 5 are merged; phase 6 (overtime requests, same approval rule as leave) not started. Session #12 only read context and synced this file.
+- ADR-005 phase 6 (overtime): coded and tested on branch `feat/overtime-requests`, not committed. Next: review, commit, push, merge. Then phase 7 (finish: perf check with 5,000 users, dependency review, `/review-pr`).
+- i18n (ADR-006): merged to `main` (PR #17, #18). Phases 1 to 5 of ADR-006 were not re-checked against code this session.
 
 ## Deferred Issues
 - **[P1]** `/dashboard`, `/auth/me`, `/auth/logout` are in the SecurityConfig WHITELIST (permitAll). Dashboard counts are public. Confirm intent. `/uploads/**` is public too.
@@ -39,6 +40,7 @@
 - **[P3]** `Permission.method` accepts any string (only `@NotBlank`), not limited to real HTTP methods.
 - **[P3]** `DatabaseSeeder` writes the seeded users' default password to the log (`log.info`). Dev only (`app.seed-data`).
 - **[P2]** `LeaveApprovalPolicy.checkCanDecide`: the self-decision check is commented out, so `LeaveApprovalPolicyTest.selfDecision_isBadRequest` fails (also on clean `main`, 2026-12-17). Restore it or change the rule and test.
+- **[P3]** `DailySummaryBatchProcessor` has 7 constructor parameters (rules say fewer than 7). Split when it grows again.
 - **[P3]** Leave requests (ADR-005 N8): a SUPER_ADMIN's request needs another SUPER_ADMIN. With one only, it can never be decided. A LATE or EARLY-LEAVE flag still counts on a day with a half-day leave (rule 3.5 says counted on their own).
 - **[P2]** No env variable is defined for `app.attendance.api-key` or `jwt.secret` (config files hold `edit this`). Raised from P3: `docker-compose.prod.yml` now exists, check how it passes secrets.
 
@@ -53,7 +55,7 @@
 - ⚠️ Integration tests need MySQL at `localhost:3306` (H2 is banned). Attendance integration tests were never run.
 
 ## Next Tasks
-0. ADR-005 phase 6 (overtime requests, same approval rule as leave)
+0. Merge phase 6, then ADR-005 phase 7 (finish)
 1. **[P1]** Decide on the public endpoints (dashboard, auth/me, auth/logout) and fix SecurityConfig or docs
 1b. **[P2]** Move `jwt.secret` and the attendance API key to env variables for prod; shorten the access token
 2. **[P2]** Decide attendance status rule (honor explicit status or not)

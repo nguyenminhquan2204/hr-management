@@ -2,7 +2,7 @@
 
 Daily attendance summaries (ADR-005 phase 2) and monthly read endpoints (phase 3). Endpoints:
 `POST /api/v1/statistics/attendance/recompute`, `GET /api/v1/statistics/attendance/me`, `GET .../users/{userId}`.
-Phase 5 added leave request numbers, phase 6 will add overtime. Units are working HOURS (double).
+Phase 5 added leave request numbers, phase 6 added overtime. Units are working HOURS (double).
 
 ## What it does
 - Table `attendance_daily_summaries`: one row per user per day (see DATABASE.md). Derived data, no audit columns, upsert.
@@ -29,13 +29,17 @@ Phase 5 added leave request numbers, phase 6 will add overtime. Units are workin
   - `recomputeIfPast(userId, date)` (`RecomputeService`): skipped when `date` is today or later.
   - `recomputePast(userId, from, to)` (`RecomputeService`): `to` is cut to yesterday, nothing happens when the range is then empty.
     Called by `leave` after a new ledger line (from 01-01 of the year) and after a request is approved or an approved one is cancelled (from the first day of the request to 31-12).
+- Overtime (phase 6): the batch processor reads APPROVED overtime of the whole batch in one query (`OvertimeRequestQuery.approvedHoursByDay`,
+  hours per user and day, several requests of one day add up). `DailySummaryCalculator.calculate(..., overtimeHours)` adds it on ANY day type
+  (weekend and holiday keep it, every other number stays 0) and never lets it cover a missing hour of the same day (rule 3.4).
+  `overtime` calls `RecomputeService.recomputeIfPast(userId, workDate)` when a request is approved or an approved one is cancelled.
 - `SummaryLeaveUsageProvider`: implements `leave.LeaveUsageProvider`, sums `paid_leave_hours` of a calendar year (`sumPaidLeaveHours`).
 - `StatisticService` / `StatisticServiceImpl` (read only): one `SUM` / `COUNT` query (`sumByUserAndRange`, result `MonthlyTotals`)
   on the summary table for the month. `month` is `yyyy-MM`, default current month (Clock), bad format 400, unknown user 404.
   `asOfDate` = newest summary day inside that month, null when none. `/me` takes the id from the JWT only.
   Response `AttendanceStatisticsResponse`: `remainingLeaveHours` comes from `LeaveBalanceService` (balance of the YEAR of `month`, phase 4).
   `paidLeaveHours` = SUM of the month. `leaveRequestCount` = APPROVED requests CREATED in the month (`created_at`, Clock zone), from `LeaveRequestQuery`.
-  Overtime is `null` (not 0) until phase 6.
+  `overtimeHours` = SUM of `overtime_hours` of the month (0 when there is none).
 - `DailySummaryJob`: `@Scheduled(cron = ${app.attendance.summary-cron}, zone = Clock bean zone)`. Catches every error so the
   scheduler thread survives.
 
@@ -47,8 +51,8 @@ Phase 5 added leave request numbers, phase 6 will add overtime. Units are workin
 - Single instance only. With several instances every one runs the job: add a distributed lock (ShedLock) first.
 
 ## Dependencies
-- Reads `attendance` (repository), `user` (repository), `holiday` (`WorkCalendar.dayTypesBetween`, one query for the range), `leave` (`LeaveBalanceService`).
-- `attendance` and `leave` depend back on `RecomputeService` only (an interface).
+- Reads `attendance` (repository), `user` (repository), `holiday` (`WorkCalendar.dayTypesBetween`, one query for the range), `leave` (`LeaveBalanceService`, `LeaveRequestQuery`), `overtime` (`OvertimeRequestQuery`).
+- `attendance`, `leave` and `overtime` depend back on `RecomputeService` only (an interface).
 
 ## RBAC
 Module `STATISTIC`: `RECOMPUTE_STATISTICS` (HR, SUPER_ADMIN), `VIEW_MY_ATTENDANCE_STATISTICS` (all roles),
@@ -56,7 +60,6 @@ Module `STATISTIC`: `RECOMPUTE_STATISTICS` (HR, SUPER_ADMIN), `VIEW_MY_ATTENDANC
 
 ## Not built yet
 - Recompute when a holiday is added or removed (ADR-005 6.3): not wired yet
-- Paid leave and leave request count (phase 5), overtime (phase 6)
 - Performance check with 5,000 users: phase 7
 
 - **Messages (ADR-006)**: errors use `LocalizedMessage` keys, success and validation texts are keys too. Add new texts to `messages.properties` and `messages_vi.properties` (PROJECT-RULES section 19).

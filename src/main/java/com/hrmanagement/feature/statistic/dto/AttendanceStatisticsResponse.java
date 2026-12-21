@@ -4,7 +4,7 @@ import java.time.LocalDate;
 
 /**
  * Monthly attendance statistics of one user (ADR-005, phase 3). Units are working HOURS.
- * A field whose phase is not built yet (overtime) is null, not 0, so a client does not read it as "no overtime".
+ * Every field has data since phase 6.
  *
  * @param asOfDate newest day of this month that has a summary, null when the month has none
  */

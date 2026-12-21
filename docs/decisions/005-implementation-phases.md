@@ -203,18 +203,27 @@ Quy tắc chung cho **mọi phase**:
 **Mục tiêu:** tạo, duyệt đơn OT và cộng vào thống kê.
 
 **Việc cần làm**
-- [ ] Package `feature/overtime/`: entity `OvertimeRequest` (mục 5.4), service, controller.
-- [ ] Kiểm tra khi tạo: `end_time > start_time`, cùng ngày, bội số của `minuteStep`, không chồng đơn OT của cùng người; ngày làm việc thì `start_time >= work-end-time`; cuối tuần và ngày lễ thì khung giờ bất kỳ.
-- [ ] Luồng trạng thái và quy tắc người duyệt giống Phase 5.
-- [ ] `DailySummaryCalculator` cộng `overtime_minutes` từ đơn `APPROVED` của ngày đó. Duyệt hoặc hủy đơn của ngày đã qua thì tính lại ngày đó.
-- [ ] Thêm `overtimeMinutes` vào thống kê.
-- [ ] Permission module `OVERTIME_REQUEST`, cùng phân quyền với đơn nghỉ.
+- [x] Package `feature/overtime/`: entity `OvertimeRequest` (mục 5.4), service, controller.
+- [x] Kiểm tra khi tạo: `end_time > start_time`, cùng ngày, bội số của `minuteStep`, không chồng đơn OT của cùng người; ngày làm việc thì `start_time >= work-end-time`; cuối tuần và ngày lễ thì khung giờ bất kỳ.
+- [x] Luồng trạng thái và quy tắc người duyệt giống Phase 5.
+- [x] `DailySummaryCalculator` cộng `overtime_minutes` từ đơn `APPROVED` của ngày đó. Duyệt hoặc hủy đơn của ngày đã qua thì tính lại ngày đó.
+- [x] Thêm `overtimeMinutes` vào thống kê.
+- [x] Permission module `OVERTIME_REQUEST`, cùng phân quyền với đơn nghỉ.
 
 **API:** giống `/api/v1/leave-requests`, đổi path thành `/api/v1/overtime-requests`.
 
 **Test:** unit validation (trước giờ kết thúc ca bị từ chối, cuối tuần cho phép, chồng đơn); cộng OT chỉ từ đơn đã duyệt; integration luồng duyệt và tính lại.
 
 **Xong khi:** đủ 8 chỉ số.
+
+> Đã code (2026-12-17), đơn vị giờ. Khác với kế hoạch:
+> - Package `feature/overtime/` phẳng (không chia sub-package). Giờ OT không lưu, tính từ `end_time - start_time` (`OvertimeRequest.hours()`).
+> - Tính lại khi duyệt, hoặc hủy đơn đã duyệt: chỉ ngày của đơn, qua `RecomputeService.recomputeIfPast`. OT không đụng số dư phép nên không cần tính cả năm.
+> - `statistic` đọc OT qua `OvertimeRequestQuery` (overtime sở hữu): giờ đã duyệt theo từng người và từng ngày, một truy vấn cho cả lô.
+> - `DailySummaryCalculator` cộng OT cho **mọi loại ngày** (cuối tuần, ngày lễ giữ OT, các số khác vẫn 0). OT không bù phần thiếu giờ của ngày đó.
+> - `OvertimeApprovalPolicy` riêng, cùng quy tắc với leave. Tự duyệt đơn của mình trả 400 (kiểm tra này **bật**, khác `LeaveApprovalPolicy` đang comment).
+> - `overtimeHours` trong thống kê hết `null`: trả tổng giờ OT đã duyệt của tháng (0 khi không có).
+> - Quyền: `CREATE_OVERTIME_REQUEST`, `VIEW_MY_OVERTIME_REQUESTS`, `CANCEL_OVERTIME_REQUEST` (mọi role); `VIEW_OVERTIME_REQUESTS`, `APPROVE_OVERTIME_REQUEST`, `REJECT_OVERTIME_REQUEST` (HR, MANAGER, SUPER_ADMIN).
 
 ---
 

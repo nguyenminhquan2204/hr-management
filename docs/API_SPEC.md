@@ -1146,7 +1146,7 @@ client is ignored). `/users/{userId}`: MANAGER, HR, SUPER_ADMIN. Units are worki
 ```json
 { "statusCode": 200, "data": {
     "userId": 4, "month": "2026-12", "year": 2026, "asOfDate": "2026-12-13",
-    "workedHours": 164.0, "overtimeHours": null, "paidLeaveHours": 16.0, "unpaidLeaveHours": 8.0,
+    "workedHours": 164.0, "overtimeHours": 6.5, "paidLeaveHours": 16.0, "unpaidLeaveHours": 8.0,
     "remainingLeaveHours": 80.0, "leaveRequestCount": 2,
     "lateCount": 3, "earlyLeaveCount": 1, "incompleteDays": 1 },
   "message": "Statistics retrieved successfully" }
@@ -1157,7 +1157,7 @@ client is ignored). `/users/{userId}`: MANAGER, HR, SUPER_ADMIN. Units are worki
   without a ledger line (default `app.leave.annual-hours`).
 - `paidLeaveHours` and `unpaidLeaveHours` come from approved leave requests (section 12) plus missing hours no request covers.
 - `leaveRequestCount` is the number of `APPROVED` leave requests **created** in that month (not the month of the leave).
-- `overtimeHours` is `null` until phase 6.
+- `overtimeHours` is the sum of the hours of `APPROVED` overtime requests (section 13) with a `workDate` in that month.
 
 | Status | When |
 |--------|------|
@@ -1338,6 +1338,77 @@ Errors: 401 / 403, 404, 409 (request is `REJECTED` or `CANCELLED`).
 
 ---
 
+## 13. Overtime Requests
+
+ADR-005 phase 6. A request starts `PENDING`. Only `APPROVED` requests change the numbers (`overtimeHours` of the day and of the month).
+Units are working **hours**. Past days are allowed: approving a request for a past day recomputes the summary of that day.
+Overtime never covers a missing hour of the same day (a late check-in stays unpaid).
+
+| Field | Rule |
+|-------|------|
+| `workDate` | Required. Any day, also a day already past |
+| `startTime`, `endTime` | `HH:mm`, required, same day. `endTime` after `startTime`, both a multiple of `app.leave.hour-step` (0.5 hour) |
+| `reason` | Optional, max 500 characters |
+
+- Working day: `startTime` must be at or after `app.attendance.work-end-time` (18:00).
+- Weekend and holiday: any time of the day.
+- A request cannot overlap a `PENDING` or `APPROVED` request of the same user on the same day (409). Touching ends (10:00 to 12:00 and 12:00 to 13:00) are fine.
+- The response has `hours` = `endTime` minus `startTime` (not stored, worked out from the two times).
+- **Who decides**: same rule as leave requests (section 12). Own request: 400. Not enough role: 403.
+
+### POST /overtime-requests 🔒
+
+All roles. Creates a `PENDING` request for the caller (the user id comes from the JWT).
+
+```json
+{ "workDate": "2026-12-14", "startTime": "18:00", "endTime": "20:30", "reason": "Release" }
+```
+
+**Success Response (201):** message "Overtime request created successfully", `Location: /api/v1/overtime-requests/{id}`.
+```json
+{ "statusCode": 201, "data": { "id": 3, "userId": 4, "workDate": "2026-12-14", "startTime": "18:00:00", "endTime": "20:30:00",
+    "hours": 2.5, "status": "PENDING", "reason": "Release", "decidedBy": null, "decidedAt": null,
+    "createdAt": "2026-12-14T07:00:00Z" },
+  "message": "Overtime request created successfully" }
+```
+
+| Status | When |
+|--------|------|
+| 400 | Missing `workDate` / `startTime` / `endTime`, `endTime` not after `startTime`, time not a multiple of the step, start before the end of the shift on a working day |
+| 401 / 403 | No token / no permission |
+| 409 | Overlaps a `PENDING` or `APPROVED` request of the same user on that day |
+
+### GET /overtime-requests/me 🔒
+
+All roles. Requests of the caller, newest first. **Query:** `status`, `month` (`yyyy-MM`, by `workDate`), `page`, `size`, `sort`.
+Response: `data` is `{ meta, result[] }` like the other lists. 400 when `month` is not `yyyy-MM` or `status` is unknown.
+
+### GET /overtime-requests 🔒
+
+HR, MANAGER, SUPER_ADMIN. Same response and query as `/me`, plus `userId` to filter one person.
+
+### PUT /overtime-requests/{id}/approve 🔒
+### PUT /overtime-requests/{id}/reject 🔒
+
+HR, MANAGER, SUPER_ADMIN (and the "who decides" rule). No body. Only a `PENDING` request.
+`approve` sets `APPROVED`, `decidedBy`, `decidedAt`, then recomputes the day of the request when it is before today (today is left to the end-of-day job).
+`reject` sets `REJECTED` and changes no number.
+
+| Status | When |
+|--------|------|
+| 400 | The caller is the owner of the request |
+| 401 / 403 | No token / no permission / role not enough for this request |
+| 404 | Request not found |
+| 409 | Request is not `PENDING` |
+
+### PUT /overtime-requests/{id}/cancel 🔒
+
+All roles. The owner can cancel their own `PENDING` or `APPROVED` request. Someone else can cancel it only if they are allowed to decide it.
+Cancelling an `APPROVED` request recomputes the day like `approve`.
+Errors: 401 / 403, 404, 409 (request is `REJECTED` or `CANCELLED`).
+
+---
+
 ## Error Response Format
 
 All errors follow this structure:
@@ -1425,3 +1496,9 @@ values still held by soft deleted rows), 405 unsupported method, 400 unreadable 
 | PUT | /leave-requests/{id}/approve | 🔒 | Approve a PENDING request |
 | PUT | /leave-requests/{id}/reject | 🔒 | Reject a PENDING request |
 | PUT | /leave-requests/{id}/cancel | 🔒 | Cancel a PENDING or APPROVED request |
+| POST | /overtime-requests | 🔒 | Create an overtime request (PENDING) |
+| GET | /overtime-requests/me | 🔒 | Overtime requests of the caller (filters `status`, `month`) |
+| GET | /overtime-requests | 🔒 | All overtime requests (filters `status`, `userId`, `month`) |
+| PUT | /overtime-requests/{id}/approve | 🔒 | Approve a PENDING request |
+| PUT | /overtime-requests/{id}/reject | 🔒 | Reject a PENDING request |
+| PUT | /overtime-requests/{id}/cancel | 🔒 | Cancel a PENDING or APPROVED request |

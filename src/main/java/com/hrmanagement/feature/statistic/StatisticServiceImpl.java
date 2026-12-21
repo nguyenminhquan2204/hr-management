@@ -54,7 +54,7 @@ public class StatisticServiceImpl implements StatisticService {
         MonthlyTotals totals = summaryRepository.sumByUserAndRange(
                 userId, target.atDay(1), target.atEndOfMonth());
 
-        // Remaining leave is per YEAR, the other fields are per month. Overtime stays null until phase 6
+        // Remaining leave is per YEAR, the other fields are per month
         double remainingLeaveHours = leaveBalanceService.getBalance(userId, target.getYear()).remainingHours();
         // Requests are counted by the month they were CREATED in, not the month of the leave
         int leaveRequestCount = (int) leaveRequestQuery.countApprovedCreatedBetween(userId,
@@ -66,7 +66,7 @@ public class StatisticServiceImpl implements StatisticService {
                 target.getYear(),
                 totals.asOfDate(),
                 totals.workedHours(),
-                null,
+                totals.overtimeHours(),
                 totals.paidLeaveHours(),
                 totals.unpaidLeaveHours(),
                 remainingLeaveHours,
