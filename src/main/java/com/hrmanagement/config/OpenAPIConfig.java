@@ -3,7 +3,6 @@ package com.hrmanagement.config;
 import java.util.List;
 
 import org.springdoc.core.customizers.OperationCustomizer;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -22,9 +21,6 @@ import com.hrmanagement.config.i18n.I18nConfig;
 
 @Configuration
 public class OpenAPIConfig {
-
-	@Value("${server.port}")
-	private String serverPort;
 
 	private SecurityScheme createBearerScheme() {
 		// @formatter:off
@@ -84,13 +80,9 @@ public class OpenAPIConfig {
 		// @formatter:off
 		return new OpenAPI()
 				.info(createApiInfo())
-				.servers(List.of(
-						createServer("http://localhost:" + serverPort,
-								"Server URL in Development environment"),
-						createServer("https://uat.example.com",
-								"Server URL in Testing environment"),
-						createServer("https://hr-management.example.com",
-								"Server URL in Production environment")))
+				// Relative URL: Swagger calls the same host that served the page
+				// (works on localhost and on the deployed domain, no CORS needed)
+				.servers(List.of(createServer("/", "Current server")))
 				.addSecurityItem(
 						new SecurityRequirement().addList("Bearer Authentication"))
 				.components(new Components()
